@@ -1,267 +1,1066 @@
 <!DOCTYPE html>
-<html lang="sl">
+<html lang="sl" data-accent="indigo">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CleanScan Studio</title>
-<meta name="description" content="Skeniraj sestavine s kamero: takoj OK / NI OK. Lokalno, brez računa.">
+<title>CleanScan · RAXDEV</title>
+<meta name="description" content="Skeniraj sestavine s kamero: takoj OK ali NI OK. Lokalno v brskalniku, brez strežnika.">
 <meta name="theme-color" content="#5b5bf0">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta property="og:title" content="CleanScan Studio">
+<meta name="apple-mobile-web-app-title" content="CleanScan">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="CleanScan by RAXDEV">
+<meta property="og:description" content="Skeniraj sestavine s kamero: takoj OK ali NI OK.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#f2f4f8;--card:#fff;--tx:#0f172a;--mu:#64748b;--bd:#dde2ea;--ac:#4f46e5;--acx:#fff;--g:#12a150;--r:#d92d20;--a:#e69a00;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0e14;--card:#161b24;--tx:#f1f5f9;--mu:#94a3b8;--bd:#2a3140;--ac:#818cf8;--acx:#0b0e14}}
-:root[data-theme="dark"]{--bg:#0b0e14;--card:#161b24;--tx:#f1f5f9;--mu:#94a3b8;--bd:#2a3140;--ac:#818cf8;--acx:#0b0e14}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:520px;margin:0 auto;padding:14px 16px 96px}
-h1{font-size:22px;margin:4px 0 12px;letter-spacing:-.3px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:14px;margin-bottom:12px}
+/* ===================== 1. TEME IN SPREMENLJIVKE ===================== */
+:root{
+  --bg:#f3f4fb;--card:rgba(255,255,255,.74);--card-solid:#fff;--tx:#0d1020;--mu:#667085;--bd:rgba(20,24,60,.10);
+  --ac:#5b5bf0;--ac2:#a855f7;
+  --ok:#16a34a;--bad:#e5322d;--warn:#f59e0b;
+  --r:24px;--sh:0 14px 34px -16px rgba(20,24,60,.35);
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+:root[data-accent=ocean]{--ac:#0891b2;--ac2:#3b82f6}
+:root[data-accent=sunset]{--ac:#f97316;--ac2:#ec4899}
+:root[data-accent=rose]{--ac:#e11d48;--ac2:#fb7185}
+:root[data-accent=violet]{--ac:#7c3aed;--ac2:#d946ef}
+:root[data-accent=graphite]{--ac:#475569;--ac2:#94a3b8}
+@media (prefers-color-scheme:dark){
+  :root:not([data-mode=light]){--bg:#090b14;--card:rgba(24,28,44,.72);--card-solid:#171b2b;--tx:#f1f5f9;--mu:#94a3b8;--bd:rgba(255,255,255,.10);--sh:0 14px 34px -16px rgba(0,0,0,.7);color-scheme:dark}
+  :root:not([data-mode=light]) .bg i{opacity:.28}
+}
+:root[data-mode=dark]{--bg:#090b14;--card:rgba(24,28,44,.72);--card-solid:#171b2b;--tx:#f1f5f9;--mu:#94a3b8;--bd:rgba(255,255,255,.10);--sh:0 14px 34px -16px rgba(0,0,0,.7);color-scheme:dark}
+:root[data-mode=dark] .bg i{opacity:.28}
+
+/* ===================== 2. OSNOVA ===================== */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--tx);font:16px/1.45 ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+input,textarea{font:inherit;color:var(--tx)}
+h1,h2,h3{margin:0}
+.mu{color:var(--mu)}.sm{font-size:13px}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.bg i{position:absolute;border-radius:50%;filter:blur(80px);opacity:.5;animation:drift 22s ease-in-out infinite}
+.bg i:nth-child(1){width:70vmax;height:70vmax;left:-26vmax;top:-30vmax;background:var(--ac)}
+.bg i:nth-child(2){width:56vmax;height:56vmax;right:-24vmax;top:14vh;background:var(--ac2);animation-delay:-7s}
+.bg i:nth-child(3){width:46vmax;height:46vmax;left:10vw;bottom:-28vmax;background:color-mix(in srgb,var(--ac) 55%,#38bdf8);opacity:.3;animation-delay:-13s}
+@keyframes drift{50%{transform:translate(6vmax,4vmax) scale(1.08)}}
+#app{max-width:520px;margin:0 auto;padding:calc(var(--safe-t) + 14px) 16px calc(var(--safe-b) + 200px);animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes up{from{transform:translateY(100%)}}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+.top{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.logo{width:44px;height:44px;border-radius:15px;background:linear-gradient(135deg,var(--ac),var(--ac2));display:grid;place-items:center;color:#fff;box-shadow:0 12px 24px -10px var(--ac)}
+.logo svg{width:26px;height:26px}
+.brand{flex:1;line-height:1.05}
+.brand b{font-size:26px;font-weight:800;letter-spacing:-.8px}
+.brand a{display:block;font-size:12px;color:var(--mu);text-decoration:none;font-weight:700;letter-spacing:.5px;margin-top:2px}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--bd);display:grid;place-items:center;font-weight:800;font-size:17px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.avatar.in{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border:0}
+h2.ttl{font-size:28px;font-weight:800;letter-spacing:-.8px;margin:14px 0 14px}
+.card{background:var(--card);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:14px}
+.card h3{font-size:16px;font-weight:800;margin-bottom:10px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.chip{border-radius:99px;padding:5px 12px;font-size:13px;font-weight:600;background:var(--ac);color:var(--acx)}
-button,.btn{font:inherit;min-height:48px;padding:8px 16px;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;font-weight:600}
-button.pri{background:var(--ac);color:var(--acx);border-color:var(--ac)}button.sm{min-height:38px;padding:4px 12px;font-size:14px}button.danger{color:var(--r)}
-textarea,input[type=text]{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:12px}textarea{min-height:110px;resize:vertical}
-.kw{font-size:13px;color:var(--mu)}
-.sw{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.sw input{appearance:none;width:52px;height:30px;border-radius:99px;background:var(--bd);position:relative;flex:none;transition:.2s;cursor:pointer}
-.sw input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
-.sw input:checked{background:var(--g)}.sw input:checked::after{left:25px}
-.hero{display:flex;flex-direction:column;align-items:center;padding:26px 0 18px}
-#scanBtn{width:210px;height:210px;border-radius:50%;border:0;color:#fff;font-size:22px;font-weight:800;letter-spacing:.5px;background:radial-gradient(circle at 30% 25%,#8b83ff,#4f46e5 60%,#3730a3);box-shadow:0 14px 40px rgba(79,70,229,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;animation:pulse 2.4s infinite}
-#scanBtn span{font-size:56px;line-height:1}
-@keyframes pulse{50%{box-shadow:0 14px 56px rgba(79,70,229,.7)}}
-@media (prefers-reduced-motion:reduce){#scanBtn{animation:none}}
-.ov{position:fixed;inset:0;z-index:20;overflow:auto;color:#fff;padding:calc(20px + env(safe-area-inset-top,0px)) 18px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;text-align:center}
-.ov.ok{background:var(--g)}.ov.bad{background:var(--r)}.ov.warn{background:var(--a)}
-.ov .big{font-size:110px;line-height:1;font-weight:900}.ov h2{font-size:38px;margin:0 0 6px;letter-spacing:-.5px}
-.found{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0}
-.found b{background:#fff;color:var(--r);font-size:26px;padding:6px 16px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-.ov.warn .found b{color:#8a5a00}
-.hl{width:100%;background:var(--card);color:var(--tx);border-radius:18px;padding:14px;text-align:left;white-space:pre-wrap;word-break:break-word;margin:6px 0 14px;font-size:16px;line-height:1.9}
-mark.m{background:var(--r);color:#fff;font-size:1.45em;font-weight:900;padding:1px 6px;border-radius:8px}
-mark.t{background:var(--a);color:#000;font-size:1.3em;font-weight:800;padding:1px 6px;border-radius:8px}
-.acts{display:flex;gap:10px;width:100%;margin-top:auto}.acts button{flex:1;min-height:56px;font-size:17px;color:var(--tx)}
-.cam{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column}
-.cam video{flex:1;width:100%;object-fit:cover;min-height:0}
-.cam .frame{position:absolute;left:8%;right:8%;top:22%;bottom:30%;border:3px solid rgba(255,255,255,.85);border-radius:22px;pointer-events:none}
-.cam .bar{display:flex;justify-content:space-between;align-items:center;padding:18px 24px calc(18px + env(safe-area-inset-bottom,0px));background:#000}
-.shut{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:var(--r);padding:0}
-.cam .bar button.x{background:transparent;color:#fff;border:0;width:78px}
-.prog{height:12px;border-radius:8px;background:rgba(255,255,255,.3);overflow:hidden;width:80%;margin:16px 0}.prog i{display:block;height:100%;width:0;background:#fff}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px);z-index:10}
-nav button{flex:1;border:0;border-radius:0;min-height:58px;background:transparent;color:var(--mu)}nav button.on{color:var(--ac);box-shadow:inset 0 3px 0 var(--ac)}
-label.f{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--bd)}label.f:first-child{border-top:0}label.f input{width:22px;height:22px;margin-top:2px}
-.empty{color:var(--mu);text-align:center;padding:20px 8px}
-.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-weight:700;font-size:13px;color:#fff}.pill.ok{background:var(--g)}.pill.bad{background:var(--r)}.pill.warn{background:var(--a)}
-:root{--ac2:#a855f7;--glass:color-mix(in srgb,var(--card) 72%,transparent)}
-:root[data-accent=indigo]{--ac:#5b5bf0;--ac2:#a855f7;--acx:#fff}
-:root[data-accent=ocean]{--ac:#0891b2;--ac2:#3b82f6;--acx:#fff}
-:root[data-accent=sunset]{--ac:#f97316;--ac2:#ec4899;--acx:#fff}
-:root[data-accent=rose]{--ac:#e11d48;--ac2:#fb7185;--acx:#fff}
-:root[data-accent=violet]{--ac:#7c3aed;--ac2:#d946ef;--acx:#fff}
-:root[data-accent=graphite]{--ac:#64748b;--ac2:#94a3b8;--acx:#fff}
-body{background:radial-gradient(900px 520px at 8% -8%,color-mix(in srgb,var(--ac) 28%,transparent),transparent 70%),radial-gradient(800px 520px at 100% 0%,color-mix(in srgb,var(--ac2) 24%,transparent),transparent 70%),var(--bg);background-attachment:fixed}
-main{padding-bottom:130px}
-h1{font-size:32px;font-weight:800;letter-spacing:-1px;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.card{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid color-mix(in srgb,var(--tx) 9%,transparent);border-radius:26px;box-shadow:0 12px 32px -14px rgba(15,23,42,.35)}
-button,.btn{border-radius:16px}
-.chip,button.pri,.sw input:checked{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border-color:transparent}
-.chip{box-shadow:0 5px 14px -6px var(--ac)}button.pri{box-shadow:0 8px 20px -8px var(--ac)}
-.hero{padding:36px 0 24px}
-#scanBtn{width:220px;height:220px;position:relative;animation:none;background:radial-gradient(circle at 30% 20%,color-mix(in srgb,#fff 38%,var(--ac2)),var(--ac) 55%,color-mix(in srgb,#000 32%,var(--ac)));box-shadow:0 24px 60px -12px color-mix(in srgb,var(--ac) 75%,transparent),inset 0 2px 0 rgba(255,255,255,.4);transition:transform .15s}
-#scanBtn:active{transform:scale(.95)}
-#scanBtn::before,#scanBtn::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:2px solid var(--ac);animation:ring 2.8s ease-out infinite}
-#scanBtn::after{animation-delay:1.4s}
-@keyframes ring{from{transform:scale(.92);opacity:.55}to{transform:scale(1.4);opacity:0}}
-@keyframes pop{from{transform:scale(.4);opacity:0}}
-@media (prefers-reduced-motion:reduce){#scanBtn::before,#scanBtn::after,.ov .big{animation:none}}
-nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:496px;margin:0 auto;padding:6px;gap:4px;border-radius:28px;background:var(--glass);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border:1px solid color-mix(in srgb,var(--tx) 10%,transparent);box-shadow:0 16px 40px -12px rgba(0,0,0,.4)}
-nav button{min-height:50px;border-radius:22px;font-size:13px;padding:4px}
-nav button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;box-shadow:0 8px 18px -8px var(--ac)}
-.ov.ok{background:radial-gradient(circle at 50% 0%,#34d98a,#0b8a45 72%)}
-.ov.bad{background:radial-gradient(circle at 50% 0%,#ff6b61,#b4231a 75%)}
-.ov.warn{background:radial-gradient(circle at 50% 0%,#ffc247,#c27a00 75%)}
-.ov .big{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;font-size:88px;margin:18px 0 30px;background:rgba(255,255,255,.2);box-shadow:0 0 0 14px rgba(255,255,255,.12),0 0 0 32px rgba(255,255,255,.07);animation:pop .55s cubic-bezier(.2,1.4,.4,1)}
-.ov h2{font-size:48px;font-weight:900}.found b{border-radius:18px}.hl{border-radius:24px}
-.sws{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.swt{min-height:88px;border-radius:22px;border:3px solid transparent;color:#fff;font-weight:700;display:flex;align-items:flex-end;padding:10px;text-shadow:0 1px 6px rgba(0,0,0,.3)}
-.swt.on{border-color:var(--tx)}
-.seg{display:flex;background:var(--bg);border-radius:18px;padding:4px;gap:4px}.seg button{flex:1;border:0;background:transparent;min-height:44px;border-radius:14px}.seg button.on{background:var(--card);box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.spread{display:flex;align-items:center;justify-content:space-between;gap:12px}
+
+.btn{min-height:50px;padding:10px 18px;border-radius:16px;font-weight:700;background:var(--card);border:1px solid var(--bd);display:inline-flex;align-items:center;justify-content:center;gap:8px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border-color:transparent;box-shadow:0 14px 26px -12px var(--ac)}
+.btn.sm{min-height:38px;padding:6px 14px;font-size:14px;border-radius:12px}
+.btn.red{color:var(--bad)}.btn.wide{width:100%}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:6px 13px;font-size:14px;font-weight:700;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;box-shadow:0 8px 16px -8px var(--ac)}
+.chip.ghost{background:var(--card);color:var(--tx);border:1px solid var(--bd);box-shadow:none}
+.chip button{color:inherit;opacity:.85;font-size:15px;padding:0 0 0 2px}
+.badge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.8px;border-radius:99px;padding:3px 10px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff}
+.badge.free{background:var(--card);color:var(--mu);border:1px solid var(--bd)}
+
+/* ===================== 3. ZASLON SKENER ===================== */
+.hero{display:flex;flex-direction:column;align-items:center;padding:20px 0 8px}
+.scanbtn{position:relative;width:214px;height:214px;border-radius:50%;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  background:radial-gradient(circle at 30% 22%,color-mix(in srgb,#fff 42%,var(--ac2)) 0,var(--ac) 56%,color-mix(in srgb,#000 30%,var(--ac)) 100%);
+  box-shadow:0 34px 70px -20px color-mix(in srgb,var(--ac) 85%,transparent),inset 0 2px 1px rgba(255,255,255,.55),inset 0 -16px 32px rgba(0,0,0,.2);transition:transform .15s}
+.scanbtn:active{transform:scale(.94)}
+.scanbtn svg{width:78px;height:78px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+.scanbtn b{font-size:22px;letter-spacing:3px;font-weight:800}
+.scanbtn .r{position:absolute;inset:-14px;border-radius:50%;border:2px solid var(--ac);opacity:0;animation:ring 3.4s ease-out infinite}
+.scanbtn .r2{animation-delay:1.7s}
+@keyframes ring{0%{transform:scale(.9);opacity:.55}100%{transform:scale(1.5);opacity:0}}
+.tag{text-align:center;color:var(--mu);font-weight:600;margin:16px 20px 18px;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{padding:14px 6px;text-align:center;border-radius:20px;background:var(--card);border:1px solid var(--bd);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.stat b{display:block;font-size:30px;font-weight:800;line-height:1.1;background:linear-gradient(135deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:12px;color:var(--mu);font-weight:700}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+
+/* ===================== 4. FILTRI ===================== */
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.fc{position:relative;text-align:left;padding:14px;border-radius:22px;background:var(--card);border:2px solid var(--bd);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:transform .15s,box-shadow .15s;min-height:116px;display:flex;flex-direction:column;gap:3px}
+.fc:active{transform:scale(.97)}
+.fc .ic{font-size:32px;line-height:1.1}
+.fc b{font-size:16px}.fc small{color:var(--mu);font-size:12px;line-height:1.3}
+.fc .ck{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;border:2px solid var(--bd);display:grid;place-items:center;font-size:14px;font-weight:900;color:transparent}
+.fc.on{border-color:transparent;background:linear-gradient(var(--card-solid),var(--card-solid)) padding-box,linear-gradient(135deg,var(--ac),var(--ac2)) border-box;box-shadow:0 16px 30px -16px var(--ac)}
+.fc.on .ck{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:transparent;color:#fff}
+.lockbar{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 18%,transparent),color-mix(in srgb,var(--ac2) 18%,transparent));border:1px solid var(--bd);margin-bottom:14px}
+.lockbar .em{font-size:26px}.lockbar div{flex:1;font-size:14px;line-height:1.3}
+.locked{opacity:.55;position:relative}
+input[type=text],input[type=email],textarea{width:100%;background:var(--card-solid);border:1.5px solid var(--bd);border-radius:16px;padding:13px 14px;outline:0}
+input:focus,textarea:focus{border-color:var(--ac)}
+textarea{min-height:130px;resize:vertical}
+
+/* ===================== 5. NASTAVITVE, TEME, ZGODOVINA ===================== */
+.sw{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--bd)}
+.sw:first-of-type{border-top:0}
+.sw input{appearance:none;-webkit-appearance:none;width:54px;height:32px;border-radius:99px;background:var(--bd);position:relative;flex:none;transition:.2s;cursor:pointer;margin:0}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.sw input:checked{background:linear-gradient(135deg,var(--ac),var(--ac2))}
+.sw input:checked::after{left:25px}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.thm{height:78px;border-radius:20px;color:#fff;font-weight:800;text-align:left;padding:10px;display:flex;align-items:flex-end;border:3px solid transparent;text-shadow:0 1px 6px rgba(0,0,0,.35);position:relative}
+.thm.on{border-color:var(--tx)}
+.thm.on::after{content:"✓";position:absolute;top:8px;right:10px;font-size:15px}
+.seg{display:flex;background:color-mix(in srgb,var(--tx) 7%,transparent);border-radius:18px;padding:4px;gap:4px;margin-top:12px}
+.seg button{flex:1;min-height:42px;border-radius:14px;font-weight:700;color:var(--mu)}
+.seg button.on{background:var(--card-solid);color:var(--tx);box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.pill{display:inline-block;border-radius:99px;padding:3px 12px;font-weight:800;font-size:12px;color:#fff;letter-spacing:.5px}
+.pill.ok{background:var(--ok)}.pill.bad{background:var(--bad)}.pill.warn{background:var(--warn)}.pill.none{background:#6366f1}
+.hist .fd{margin:8px 0;display:flex;gap:6px;flex-wrap:wrap}
+.hist .fd b{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad);border-radius:10px;padding:2px 10px;font-size:15px}
+.empty{text-align:center;color:var(--mu);padding:34px 14px}.empty .big{font-size:52px;display:block;margin-bottom:6px}
+.who{display:flex;gap:14px;align-items:center}
+.who .av{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;display:grid;place-items:center;font-size:24px;font-weight:800;flex:none}
+.who div{min-width:0}.who b{display:block;overflow:hidden;text-overflow:ellipsis}
+ul.ben{margin:10px 0 0;padding-left:20px;color:var(--mu);font-size:14px}ul.ben li{margin:3px 0}
+
+/* ===================== 6. DOCK: BANNER + NAVIGACIJA ===================== */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;max-width:520px;margin:0 auto;padding:0 12px calc(var(--safe-b) + 10px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.dock>*{pointer-events:auto}
+.adb{position:relative;display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:56px;width:100%;text-align:left;border-radius:20px;background:var(--card);border:1px solid var(--bd);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);overflow:hidden;box-shadow:var(--sh);animation:fade .4s}
+.adb .tg{position:absolute;top:3px;right:9px;font-size:9px;letter-spacing:1px;color:var(--mu);font-weight:800}
+.adb .em{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:21px;flex:none;background:linear-gradient(135deg,var(--from),var(--to))}
+.adb .t{flex:1;min-width:0}
+.adb .t b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adb .t span{display:block;font-size:12px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adb .cta{font-size:12px;font-weight:800;padding:7px 13px;border-radius:99px;background:linear-gradient(135deg,var(--from),var(--to));color:#fff;flex:none;margin-top:8px}
+nav{display:flex;padding:6px;gap:4px;border-radius:30px;background:var(--card);border:1px solid var(--bd);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:0 18px 40px -14px rgba(0,0,0,.45)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 7px;border-radius:24px;color:var(--mu);font-size:11px;font-weight:700;transition:.2s}
+nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:#fff;background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 10px 20px -10px var(--ac)}
+
+/* ===================== 7. SPODNJI LIST, TOAST, OGLAS NA CEL ZASLON ===================== */
+#sheet .bk{position:fixed;inset:0;background:rgba(5,8,20,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:70;animation:fade .2s}
+#sheet .sh{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;z-index:71;background:var(--card-solid);border-radius:30px 30px 0 0;padding:12px 20px calc(var(--safe-b) + 24px);animation:up .3s cubic-bezier(.2,.9,.3,1);max-height:90vh;max-height:90dvh;overflow:auto}
+.grab{width:44px;height:5px;border-radius:9px;background:var(--bd);margin:0 auto 16px}
+.sht{font-size:24px;font-weight:800;letter-spacing:-.5px;margin-bottom:6px}
+#toast{position:fixed;left:50%;top:calc(var(--safe-t) + 14px);transform:translate(-50%,-30px);opacity:0;z-index:95;background:var(--tx);color:var(--bg);padding:11px 18px;border-radius:99px;font-weight:700;font-size:14px;max-width:90vw;text-align:center;transition:.3s;pointer-events:none}
+#toast.show{transform:translate(-50%,0);opacity:1}
+.adfull{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:30px;background:linear-gradient(160deg,var(--from),var(--to));animation:fade .25s}
+.adfull .tg{position:absolute;top:calc(var(--safe-t) + 16px);left:20px;font-size:11px;letter-spacing:1.5px;font-weight:800;background:rgba(0,0,0,.3);padding:4px 12px;border-radius:99px}
+.adfull .em{font-size:96px;margin-bottom:14px;animation:pop .6s cubic-bezier(.2,1.5,.4,1)}
+.adfull h2{font-size:34px;font-weight:900;letter-spacing:-1px;margin-bottom:8px}
+.adfull p{font-size:18px;opacity:.92;margin:0 0 26px;max-width:320px}
+.adfull .go{background:#fff;color:#111;font-weight:800;border-radius:18px;padding:15px 34px;font-size:18px;box-shadow:0 14px 30px rgba(0,0,0,.3)}
+.adfull .cl{position:absolute;top:calc(var(--safe-t) + 14px);right:16px;min-width:50px;height:38px;border-radius:99px;background:rgba(0,0,0,.35);font-weight:800;padding:0 14px}
+.adfull .cl[disabled]{opacity:.7}
+
+/* ===================== 8. KAMERA (ŽIVO SKENIRANJE) ===================== */
+.cam{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;color:#fff}
+.cam .stage{position:relative;flex:1;min-height:0;overflow:hidden}
+.cam video,.cam canvas.ovc{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam .frame{position:absolute;left:5%;right:5%;top:17%;bottom:27%;--fc:#fff;border-radius:28px;pointer-events:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.42);transition:.25s}
+.cam .frame i{position:absolute;width:40px;height:40px;border:5px solid var(--fc);transition:border-color .25s}
+.cam .frame i:nth-child(1){left:-2px;top:-2px;border-right:0;border-bottom:0;border-top-left-radius:28px}
+.cam .frame i:nth-child(2){right:-2px;top:-2px;border-left:0;border-bottom:0;border-top-right-radius:28px}
+.cam .frame i:nth-child(3){left:-2px;bottom:-2px;border-right:0;border-top:0;border-bottom-left-radius:28px}
+.cam .frame i:nth-child(4){right:-2px;bottom:-2px;border-left:0;border-top:0;border-bottom-right-radius:28px}
+.cam .frame .ln{position:absolute;left:8px;right:8px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--fc),transparent);box-shadow:0 0 20px var(--fc);animation:sweep 2.4s ease-in-out infinite alternate}
+@keyframes sweep{from{top:5%}to{top:95%}}
+.cam.ok .frame{--fc:#34d399}.cam.hit .frame{--fc:#ff4338;box-shadow:0 0 0 100vmax rgba(60,0,0,.5),0 0 40px #ff4338 inset}.cam.warn .frame{--fc:#fbbf24}
+.cam .hud{position:absolute;left:12px;right:12px;top:calc(var(--safe-t) + 12px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.cam .st{align-self:flex-start;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:99px;padding:8px 16px;font-weight:800;font-size:14px}
+.cam.hit .st{background:#e5322d}.cam.ok .st{background:rgba(22,163,74,.9)}.cam.warn .st{background:rgba(217,119,6,.92)}
+.cam .fd{display:flex;gap:7px;flex-wrap:wrap}
+.cam .fd b{background:#fff;color:#c81e14;border-radius:14px;padding:5px 14px;font-size:22px;font-weight:900;box-shadow:0 8px 20px rgba(0,0,0,.45);animation:pop .3s}
+.cam .side{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px}
+.cam .side button{width:50px;height:50px;border-radius:50%;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:22px;display:grid;place-items:center}
+.cam .side button.on{background:#fff;color:#000}
+.cam .zm{position:absolute;left:10%;right:10%;bottom:14px;width:80%}
+.cam .ctl{display:flex;align-items:center;justify-content:space-between;padding:14px 20px calc(var(--safe-b) + 16px);background:#000;gap:14px}
+.cam .cx{width:56px;height:56px;border-radius:50%;background:#222;font-size:22px;flex:none}
+.cam .shut{position:relative;width:80px;height:80px;border-radius:50%;border:5px solid #fff;padding:5px;flex:none}
+.cam .shut span{display:block;width:100%;height:100%;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--ac2))}
+.cam .shut:active span{transform:scale(.88)}
+.cam .shut em{position:absolute;top:-8px;right:-8px;min-width:26px;height:26px;border-radius:13px;background:#fff;color:#000;font-style:normal;font-weight:900;font-size:14px;display:grid;place-items:center}
+.cam .fin{flex:1;min-height:56px;border-radius:18px;font-weight:800;font-size:17px;background:#fff;color:#000;max-width:200px}
+.cam .tbar{position:absolute;left:0;right:0;top:0;height:5px;background:rgba(255,255,255,.2);z-index:2}
+.cam .tbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),var(--ac2))}
+.cam .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.cam .flash.go{animation:flash .35s}
+@keyframes flash{0%{opacity:.85}100%{opacity:0}}
+.busy{position:fixed;inset:0;z-index:62;background:radial-gradient(120% 80% at 50% 0%,var(--ac2),var(--ac) 80%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
+.busy h2{font-size:30px;font-weight:800;margin-bottom:6px}
+.busy .prog{height:12px;border-radius:8px;background:rgba(255,255,255,.3);overflow:hidden;width:min(80%,320px);margin:18px 0}
+.busy .prog i{display:block;height:100%;width:0;background:#fff;transition:width .25s}
+.spin{width:64px;height:64px;border-radius:50%;border:6px solid rgba(255,255,255,.3);border-top-color:#fff;animation:rot 1s linear infinite;margin-bottom:20px}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* ===================== 9. REZULTAT ===================== */
+.res{position:fixed;inset:0;z-index:65;overflow:auto;color:#fff;background:var(--vg);animation:fade .25s}
+.res.ok{--vg:radial-gradient(120% 80% at 50% 0%,#4ade80,#15803d 72%)}
+.res.bad{--vg:radial-gradient(120% 80% at 50% 0%,#ff7a70,#b4231a 74%)}
+.res.warn{--vg:radial-gradient(120% 80% at 50% 0%,#ffd166,#b45309 74%)}
+.res.none{--vg:radial-gradient(120% 80% at 50% 0%,#a5b4fc,#4338ca 74%)}
+.res .in{max-width:520px;margin:0 auto;padding:calc(var(--safe-t) + 28px) 18px calc(var(--safe-b) + 140px);display:flex;flex-direction:column;align-items:center;text-align:center}
+.vb{width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;box-shadow:0 0 0 14px rgba(255,255,255,.12),0 0 0 34px rgba(255,255,255,.07);animation:pop .6s cubic-bezier(.2,1.5,.4,1)}
+.vb svg{width:86px;height:86px;stroke:#fff;fill:none;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.vb path{stroke-dasharray:100;stroke-dashoffset:100;animation:draw .7s .25s forwards}
+.res h2{font-size:58px;margin:34px 0 4px;font-weight:900;letter-spacing:-2px;line-height:1}
+.res .sub{font-size:18px;font-weight:600;opacity:.95}
+.found{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:20px 0 6px}
+.fch{display:flex;align-items:center;gap:10px;background:#fff;color:#c81e14;font-weight:900;font-size:28px;padding:8px 20px 8px 14px;border-radius:20px;box-shadow:0 10px 24px rgba(0,0,0,.3);animation:pop .4s backwards;text-align:left}
+.fch .i{font-size:30px}.fch small{display:block;font-size:11px;color:#667085;font-weight:800;letter-spacing:.3px;line-height:1.1;margin-top:2px}
+.res.warn .fch{color:#92400e}
+.meta{font-size:13px;opacity:.9;margin:14px 0;font-weight:600}
+.txtbox{width:100%;background:var(--card-solid);color:var(--tx);border-radius:24px;padding:18px;text-align:left;white-space:pre-wrap;word-break:break-word;line-height:2.1;max-height:38vh;overflow:auto;font-size:16px;box-shadow:0 14px 34px -14px rgba(0,0,0,.5)}
+mark.m{background:var(--bad);color:#fff;font-size:1.5em;font-weight:900;padding:1px 8px;border-radius:10px}
+mark.t{background:var(--warn);color:#1f1300;font-size:1.35em;font-weight:800;padding:1px 8px;border-radius:10px}
+.note{font-size:12px;opacity:.85;margin-top:12px;max-width:340px}
+.res .acts{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;padding:30px 16px calc(var(--safe-b) + 16px);display:flex;gap:10px;background:linear-gradient(transparent,rgba(0,0,0,.4))}
+.res .acts .btn{flex:1;min-height:58px;font-size:17px;background:#fff;color:#111;border:0}
+.res .acts .btn.main{flex:2;background:#111;color:#fff}
+#cf{position:fixed;inset:0;z-index:66;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style>
 </head>
 <body>
+<div class="bg"><i></i><i></i><i></i></div>
 <main id="app"></main>
-<nav id="nav"></nav>
-<div id="layer"></div>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<div class="dock" id="dock"><div id="adBanner"></div><nav id="nav" aria-label="Glavna navigacija"></nav></div>
+<div id="layer"></div><div id="adlayer"></div><div id="sheet"></div><div id="toast" role="status"></div><canvas id="cf"></canvas>
+<input type="file" id="fileGal" accept="image/*" hidden>
+<input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
 <script>
-// --- 1. KONFIGURACIJA: vse nastavitve na enem mestu ---
+'use strict';
+// =====================================================================
+// --- 1. KONFIGURACIJA ---
+// Vse nastavljive vrednosti so tukaj. Komentarji so v LASTNIH vrsticah.
+// =====================================================================
 const CONFIG = {
-  KEYS: { settings: 'cleanscan.settings.v2', history: 'cleanscan.history.v2' },
-  HISTORY_MAX: 50, TRACE_WINDOW: 300, NEG_LOOKBACK: 24,
-  OCR: { lang: 'eng', langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int' },
-  DEFAULT_ACTIVE: { gluten: true, lactose: true, sugar: false, soynuts: false },
-  E_REGEX: /(^|[^a-z0-9])(e[\s-]?\d{3,4}[a-z]?)(?![a-z0-9])/g   // E-številke: E330, E 102, E-150d
+  // hubUrl: pot do glavne strani RAXDEV (ta aplikacija leži v podmapi /cleanscan/)
+  APP: { name: 'CleanScan', version: '3.0.0', hubName: 'RAXDEV', hubUrl: '../' },
+  KEYS: { settings: 'raxdev.cleanscan.settings.v3', history: 'raxdev.cleanscan.history.v3', meta: 'raxdev.cleanscan.meta.v3', auth: 'raxdev.auth.v1' },
+  // freeMaxFilters: koliko filtrov hkrati lahko uporablja neprijavljen uporabnik
+  PLAN: { freeMaxFilters: 1 },
+  // interstitialEvery: oglas na celem zaslonu vsak N-ti sken; hideForPremium: skrij oglase prijavljenim
+  ADS: { enabled: true, interstitialEvery: 5, interstitialSeconds: 4, bannerRotateMs: 9000, hideForPremium: false },
+  // Supabase (kasneje): vpiši url in anonKey, glej AuthService
+  SUPABASE: { url: '', anonKey: '' },
+  HISTORY_MAX: 100,
+  // TRACE_WINDOW: največ znakov, ki jih opozorilo "lahko vsebuje sledi" pokrije
+  TRACE_WINDOW: 300,
+  NEG_LOOKBACK: 24,
+  // FUZZY: ujemanje z napakami OCR (ključna beseda >= minLen črk dovoli 1 napako, >= longLen črk 2 napaki)
+  FUZZY: { minLen: 6, longLen: 10, ignore: ['bitter', 'better', 'sorbitan', 'konjac', 'glukon', 'mannan'] },
+  // MIN_WORDS: pod to mejo prebranih besed rezultat ni "OK" ampak "NI PREBRANO"
+  MIN_WORDS: 12,
+  // SCAN: živo skeniranje (ms, sekunde, velikosti slik za OCR)
+  SCAN: { maxSeconds: 45, pauseMs: 80, autoStopAfterHitMs: 2500, autoDoneMinMs: 7000, autoDoneQuietMs: 6000, liveLong: 1800, liveMaxPx: 3.0e6, stillLong: 2400, stillMaxPx: 4.0e6 },
+  OCR: { lang: 'eng', langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int' }
 };
-// --- 2. PREDNASTAVLJENI FILTRI: { id, name, keywords:{sl,en,de,hr} }, besede so prefiksi ---
-const PRESET_FILTERS = [
-  { id:'gluten', name:'Gluten', keywords:{ sl:['gluten','pšenic','pšenič','ječmen','rž','oves','ovsen','špelt','slad','kamut'], en:['wheat','barley','rye','oat','spelt','malt','seitan'], de:['weizen','gerste','roggen','hafer','dinkel'], hr:['pšenic','ječam','raž','zob','pir'] }},
-  { id:'lactose', name:'Mlečno', keywords:{ sl:['mleko','mleka','mlečn','sirotk','smetan','vrhnje','jogurt','maslo','kazein','laktoz'], en:['milk','lactose','whey','cream','butter','cheese','casein','yogurt','yoghurt'], de:['milch','laktose','molke','sahne','käse','butter','joghurt'], hr:['mlijek','mliječ','sirutk','maslac','laktoz'] }},
-  { id:'sugar', name:'Sladkor', keywords:{ sl:['sladkor','glukoz','fruktoz','saharoz','dekstroz','maltodekstrin','sirup','med ','invertni'], en:['sugar','glucose','fructose','sucrose','dextrose','syrup','honey'], de:['zucker','traubenzucker','honig','sirup'], hr:['šećer','glukoz','fruktoz','med ','sirup'] }},
-  { id:'sweeteners', name:'Sladila', keywords:{ sl:['sladilo','sladila','aspartam','sukraloz','acesulfam','saharin','ksilitol','sorbitol','eritritol','stevi'], en:['sweetener','aspartame','sucralose','stevia','xylitol','erythritol'], de:['süßstoff','süßungsmittel'], hr:['sladilo','sladila'] }},
-  { id:'soynuts', name:'Soja / oreščki', keywords:{ sl:['soj','orešč','oreh','lešnik','mandelj','arašid','kikiriki','indijski','pistaci','pekan'], en:['soy','soya','nut','hazelnut','almond','peanut','walnut','cashew','pistachio','pecan'], de:['soja','nuss','nüsse','mandel','erdnuss','walnuss'], hr:['soj','orah','lješnjak','badem','kikiriki'] }},
-  { id:'flour', name:'Bela moka', keywords:{ sl:['bela moka','pšenična moka','pšenične moke','moka tip','moka t4','moka t5','moka t6'], en:['white flour','wheat flour','enriched flour','bleached flour','all-purpose flour','refined flour'], de:['weißmehl','weissmehl','weizenmehl','weißes mehl'], hr:['bijelo brašno','pšenično brašno','glatko brašno'] }},
-  { id:'alcohol', name:'Alkohol', keywords:{ sl:['alkohol','etanol','vino ','vina ','pivo ','piva ','žganj','rum ','liker','vinjak','whisky','vodka','konjak'], en:['alcohol','ethanol','wine ','beer ','rum ','vodka','whisky','whiskey','brandy','liqueur','cognac'], de:['alkohol','ethanol','wein ','bier ','branntwein','likör','schnaps','rum '], hr:['alkohol','etanol','vino ','pivo ','rakij','rum ','liker'] }}
+
+// --- Oglasi (hiša): nadomesti z AdSense/AdMob, ko bo čas. Struktura: { id, emoji, title, text, cta, href|action, from, to } ---
+const AD_ITEMS = [
+  { id: 'hub', emoji: '🚀', title: 'Odkrij RAXDEV', text: 'Igre, orodja in aplikacije na enem mestu.', cta: 'Odpri', href: CONFIG.APP.hubUrl, from: '#6366f1', to: '#a855f7' },
+  { id: 'login', emoji: '⭐', title: 'Več filtrov hkrati', text: 'Prijavi se z Google računom in odkleni premium.', cta: 'Prijava', action: 'login', from: '#f97316', to: '#ec4899', hideWhenPremium: true },
+  { id: 'space', emoji: '📣', title: 'Tvoj oglas tukaj', text: 'Oglasni prostor za lokalna podjetja – kmalu.', cta: 'Več', action: 'toast', from: '#0891b2', to: '#3b82f6' }
 ];
-// --- Fraze za SLEDI (rumeno), negacije ("brez glutena") in testni primeri ---
-const TRACE_PHRASES = ['lahko vsebuje','vsebuje sledi','sledi','sledov','may contain','traces of','trace of','produced in a facility','manufactured in a facility','kann spuren','spuren von','kann enthalten','može sadržavati','tragovi','tragove'];
+
+// =====================================================================
+// --- 2. PRIREJENI FILTRI ---
+// Struktura: { id, icon, name, hint, keywords:{sl,en,de,hr}, special? }
+// Ključne besede so KORENI (prefiksi). Končni presledek ("slad ") pomeni: samo cela beseda.
+// Nov filter = nov objekt v seznamu (se samodejno pojavi v zavihku Filtri).
+// =====================================================================
+const PRESET_FILTERS = [
+  { id: 'gluten', icon: '🌾', name: 'Gluten', hint: 'pšenica, ječmen, rž, oves', keywords: {
+    sl: ['gluten', 'pšenic', 'pšenič', 'ječmen', 'rž', 'oves', 'ovsen', 'špelt', 'slad ', 'sladu ', 'sladov', 'sladn', 'kamut', 'kuskus', 'bulgur', 'zdrob', 'seitan'],
+    en: ['gluten', 'wheat', 'barley', 'rye', 'oat', 'spelt', 'malt ', 'malt extract', 'seitan', 'semolina', 'couscous', 'bulgur', 'durum'],
+    de: ['gluten', 'weizen', 'gerste', 'roggen', 'hafer', 'dinkel', 'malz', 'grieß', 'couscous'],
+    hr: ['gluten', 'pšenic', 'ječam', 'raž ', 'zob ', 'zobe', 'zoben', 'pir ', 'slad ', 'krupica'] } },
+  { id: 'lactose', icon: '🥛', name: 'Mlečno', hint: 'mleko, sir, smetana, sirotka', keywords: {
+    sl: ['mleko', 'mleka', 'mleku', 'mlekom', 'mlečn', 'mleč', 'sirotk', 'smetan', 'vrhnje', 'jogurt', 'maslo ', 'masla ', 'kazein', 'laktoz', 'sir ', 'sira ', 'sirom ', 'skuta', 'kefir'],
+    en: ['milk', 'lactose', 'whey', 'cream', 'butter', 'cheese', 'casein', 'yogurt', 'yoghurt', 'ghee', 'kefir'],
+    de: ['milch', 'laktose', 'molke', 'sahne', 'käse', 'butter', 'joghurt', 'quark', 'kefir'],
+    hr: ['mlijek', 'mliječ', 'vrhnje', 'sirutk', 'maslac', 'laktoz', 'sir ', 'sira ', 'jogurt', 'kefir', 'skuta'] } },
+  { id: 'sugar', icon: '🍬', name: 'Sladkor', hint: 'sladkor, glukoza, sirup, med', keywords: {
+    sl: ['sladkor', 'glukoz', 'fruktoz', 'saharoz', 'dekstroz', 'maltodekstrin', 'maltoz', 'sirup', 'med ', 'invertni', 'melas'],
+    en: ['sugar', 'glucose', 'fructose', 'sucrose', 'dextrose', 'maltodextrin', 'maltose', 'syrup', 'honey', 'molasses'],
+    de: ['zucker', 'traubenzucker', 'honig', 'sirup', 'glukose', 'fruktose', 'maltodextrin'],
+    hr: ['šećer', 'glukoz', 'fruktoz', 'med ', 'sirup', 'maltodekstrin'] } },
+  { id: 'sweeteners', icon: '🧪', name: 'Sladila', hint: 'aspartam, stevia, ksilitol', keywords: {
+    sl: ['sladilo', 'sladila', 'sladilu', 'aspartam', 'sukraloz', 'acesulfam', 'saharin', 'ksilitol', 'sorbitol', 'eritritol', 'stevi', 'ciklamat', 'manitol', 'izomalt', 'maltitol'],
+    en: ['sweetener', 'aspartame', 'sucralose', 'stevia', 'xylitol', 'erythritol', 'sorbitol', 'saccharin', 'cyclamate', 'acesulfame', 'mannitol', 'isomalt', 'maltitol'],
+    de: ['süßstoff', 'süssstoff', 'süßungsmittel', 'aspartam', 'sucralose'],
+    hr: ['sladilo', 'sladila', 'aspartam', 'sukraloz', 'ksilitol'] } },
+  { id: 'soynuts', icon: '🥜', name: 'Soja / oreščki', hint: 'soja, arašidi, mandlji', keywords: {
+    sl: ['soj', 'orešč', 'oreh', 'lešnik', 'mandelj', 'arašid', 'kikiriki', 'indijski', 'pistaci', 'pekan', 'makadamij'],
+    en: ['soy', 'nut ', 'nuts', 'hazelnut', 'almond', 'peanut', 'walnut', 'cashew', 'pistachio', 'pecan', 'macadamia'],
+    de: ['soja', 'nuss', 'haselnuss', 'mandel', 'erdnuss', 'walnuss', 'cashew', 'pistazie'],
+    hr: ['soj', 'orah', 'lješnjak', 'badem', 'kikiriki', 'indijski', 'pistaci'] } },
+  { id: 'flour', icon: '🍞', name: 'Bela moka', hint: 'bela / pšenična moka', keywords: {
+    sl: ['bela moka', 'bele moke', 'belo moko', 'pšenična moka', 'pšenične moke', 'pšenično moko', 'moka tip', 'moke tip'],
+    en: ['white flour', 'wheat flour', 'enriched flour', 'bleached flour', 'all-purpose flour', 'all purpose flour', 'refined flour', 'plain flour', 'maida'],
+    de: ['weißmehl', 'weissmehl', 'weizenmehl', 'weißes mehl'],
+    hr: ['bijelo brašno', 'pšenično brašno', 'glatko brašno', 'oštro brašno'] } },
+  { id: 'alcohol', icon: '🍺', name: 'Alkohol', hint: 'alkohol, pivo, vino, % vol', keywords: {
+    sl: ['alkohol', 'etanol', 'vino ', 'vina ', 'vinu ', 'vinom ', 'pivo', 'piva', 'pivu', 'pivov', 'lager ', 'radler', 'žganj', 'rum ', 'liker', 'vinjak', 'whisky', 'viski', 'vodka', 'konjak', 'jabolčnik', 'alc.', 'alk.', 'abv '],
+    en: ['alcohol', 'ethanol', 'wine ', 'wines ', 'beer', 'lager ', 'cider ', 'rum ', 'vodka', 'whisky', 'whiskey', 'brandy', 'liqueur', 'cognac', 'abv ', 'alc.'],
+    de: ['alkohol', 'ethanol', 'wein ', 'weine ', 'bier', 'weinbrand', 'branntwein', 'likör', 'schnaps', 'rum '],
+    hr: ['alkohol', 'etanol', 'vino ', 'pivo', 'pivov', 'rakij', 'rum ', 'liker'] } },
+  { id: 'eadd', icon: '🏷️', name: 'E-aditivi', hint: 'E100 – E1521 (barvila, konzervansi …)', special: 'ecode', keywords: {} }
+];
+
+// --- Fraze za SLEDI (rumeno), negacije ("brez glutena", "gluten free"), alkohol v odstotkih ---
+const TRACE_PHRASES = ['lahko vsebuje', 'vsebuje sledi', 'sledi', 'sledov', 'may contain', 'traces of', 'trace of', 'produced in a facility', 'manufactured in a facility', 'kann spuren', 'spuren von', 'kann enthalten', 'može sadržavati', 'tragovi', 'tragove'];
 const NEG_BEFORE = /(brez|bez|ohne|without|no|free from|frei von)\s+(dodan\w*\s+|added\s+|zusatz\w*\s+)?$/;
 const NEG_AFTER = /^\s*[- ]?(free|frei|fri)\b/;
-const SAMPLES = { safe:'Voda, riž, morska sol, olivno olje, kis.', match:'Pšenična moka, sladkor, mleko v prahu, barvilo E150d, sol.', trace:'Koruzni škrob, sol, začimbe. Lahko vsebuje sledi oreščkov in soje.' };
-
-// --- 3. StorageManager: localStorage z rezervo v pomnilniku ---
-const StorageManager = {
-  _m: {},
-  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return k in this._m ? this._m[k] : d; } },
-  set(k, v) { this._m[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+const E_REGEX = /(^|[^a-z0-9])(e[\s-]?\d{3,4}[a-z]?)(?![a-z0-9])/g;
+const ALC_PCT = [
+  /(^|[^a-z0-9])(\d{1,2}(?:[.,]\d{1,2})?\s*%\s*-?\s*(?:vol|alc|alk|abv|v\/v))/g,
+  /(^|[^a-z0-9])((?:alc|alk|abv)\.?\s*[:\/\-]?\s*\d{1,2}(?:[.,]\d{1,2})?\s*%?)/g,
+  /(^|[^a-z0-9])(vol\.?\s*[:\-]?\s*\d{1,2}(?:[.,]\d{1,2})?\s*%)/g,
+  /(^|[^a-z0-9])(\d{1,2}(?:[.,]\d{1,2})?\s*vol\.?\s*-?\s*%)/g
+];
+// Oznake "brez alkohola": pijača z alkoholom v imenu (pivo, vino) se spusti na opozorilo (rumeno)
+const ALC_FREE = /alkoholfrei|brezalkohol|brez alkohola|bezalkohol|bez alkohola|non[- ]?alcoholic|alcohol[- ]?free|0[.,]0\s*%\s*(?:vol|alc|alk|abv)/;
+const SAMPLES = {
+  safe: 'Sestavine: voda, riž, morska sol, olivno olje, kis.',
+  match: 'Sestavine: pšenična moka, sladkor, mleko v prahu, barvilo E150d, sol. Alkohol 4,5 % vol.',
+  trace: 'Sestavine: koruzni škrob, sol, začimbe. Lahko vsebuje sledi oreščkov in soje.'
 };
 
-// --- 4. analyzeIngredients(text, active, custom, withE) → { status:'ok'|'warn'|'bad', hits:[{start,end,word,label,level}] } ---
-function fold(s) { let o = ''; for (let i = 0; i < s.length; i++) { let c = s.charAt(i).toLowerCase().charAt(0); if (c === 'đ') c = 'd'; else if (c === 'ß') c = 's'; else c = c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').charAt(0) || c; o += c; } return o; }
+// =====================================================================
+// --- 3. ANALIZA BESEDILA ---
+// analyzeIngredients(text, active{id:bool}, custom[]) →
+//   { status:'ok'|'warn'|'bad', hits:[{start,end,word,label,icon,fid,level:'match'|'trace'}] }
+// Indeksi (start,end) veljajo za izvirno besedilo. Ujame: korene besed, napake OCR (mehko),
+// negacije, sledi, E-številke in odstotke alkohola ("4,5 % vol").
+// =====================================================================
+function fold(s) { // mala črka brez naglasov; dolžina ostane ista (indeksi se ujemajo)
+  let o = '';
+  for (let i = 0; i < s.length; i++) {
+    let c = s.charAt(i).toLowerCase().charAt(0);
+    if (c === 'đ') c = 'd'; else if (c === 'ß') c = 's'; else if (c === '¢' || c === '€') c = 'c'; // OCR pogosto prebere č kot ¢ ali €
+   
+    else c = c.normalize('NFD').replace(/[̀-ͯ]/g, '').charAt(0) || c;
+    o += c;
+  }
+  return o;
+}
 const isAl = ch => /[a-z0-9]/.test(ch || '');
-function traceRanges(f) { const r = []; TRACE_PHRASES.forEach(p => { const fp = fold(p); let i = -1; while ((i = f.indexOf(fp, i + 1)) !== -1) { const d = f.slice(i).search(/[.\n]/); r.push([i, Math.min(d === -1 ? f.length : i + d, i + CONFIG.TRACE_WINDOW)]); } }); return r; }
-function analyzeIngredients(text, active, custom, withE) {
-  const f = fold(text), tr = traceRanges(f), hits = [], kws = [];
-  PRESET_FILTERS.forEach(p => { if (active[p.id]) Object.values(p.keywords).flat().forEach(k => kws.push({ k, label: p.name })); });
-  (custom || []).forEach(k => kws.push({ k, label: 'Lastno' }));
-  const lvl = i => tr.some(([a, b]) => i >= a && i < b) ? 'trace' : 'match';
-  kws.forEach(({ k, label }) => {
-    const fk = fold(k).trim(); if (!fk) return; let i = -1;
-    while ((i = f.indexOf(fk, i + 1)) !== -1) {
-      if (isAl(f[i - 1])) continue; let e = i + fk.length; if (!k.endsWith(' ')) while (isAl(f[e])) e++; else if (isAl(f[e])) continue;
-      if (NEG_BEFORE.test(f.slice(Math.max(0, i - CONFIG.NEG_LOOKBACK), i)) || NEG_AFTER.test(f.slice(e, e + 10))) continue;
-      hits.push({ start: i, end: e, word: text.slice(i, e).trim(), label, level: lvl(i) });
+function lev(a, b, max) { // Levenshtein z zgodnjim izhodom
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = []; for (let j = 0; j <= b.length; j++) prev[j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let mn = i;
+    for (let j = 1; j <= b.length; j++) {
+      const v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      cur[j] = v; if (v < mn) mn = v;
+    }
+    if (mn > max) return max + 1; prev = cur;
+  }
+  return prev[b.length];
+}
+function traceRanges(f) { // območja stavka za frazo "lahko vsebuje ..."
+  const r = [];
+  TRACE_PHRASES.forEach(p => {
+    const fp = fold(p); let i = -1;
+    while ((i = f.indexOf(fp, i + 1)) !== -1) {
+      const d = f.slice(i).search(/[.\n]/);
+      r.push([i, Math.min(d === -1 ? f.length : i + d, i + CONFIG.TRACE_WINDOW)]);
     }
   });
-  if (withE) { let m; const re = new RegExp(CONFIG.E_REGEX.source, 'g'); while ((m = re.exec(f))) { const s = m.index + m[1].length; hits.push({ start: s, end: s + m[2].length, word: text.slice(s, s + m[2].length).toUpperCase().replace(/[\s-]/g, ''), label: 'E-aditiv', level: lvl(s) }); } }
+  return r;
+}
+function analyzeIngredients(text, active, custom) {
+  const f = fold(text), tr = traceRanges(f), hits = [], kws = [];
+  PRESET_FILTERS.forEach(p => { if (active[p.id] && !p.special) Object.values(p.keywords).flat().forEach(k => kws.push({ k, fid: p.id, label: p.name, icon: p.icon })); });
+  (custom || []).forEach(k => kws.push({ k, fid: 'custom', label: 'Lastno', icon: '✏️' }));
+  const lvl = i => tr.some(r => i >= r[0] && i < r[1]) ? 'trace' : 'match';
+  const negated = (i, e, word) => NEG_BEFORE.test(f.slice(Math.max(0, i - CONFIG.NEG_LOOKBACK), i)) || NEG_AFTER.test(f.slice(e, e + 10)) || /(frei|free)$/.test(word);
+  const add = (s, e, o, level) => hits.push({ start: s, end: e, word: text.slice(s, e).trim(), label: o.label, icon: o.icon, fid: o.fid, level: level || lvl(s) });
+
+  // a) točno ujemanje korenov
+  kws.forEach(o => {
+    const fk = fold(o.k).trim(); if (!fk) return;
+    const exact = o.k.endsWith(' '); let i = -1;
+    while ((i = f.indexOf(fk, i + 1)) !== -1) {
+      if (isAl(f[i - 1])) continue;
+      let e = i + fk.length;
+      if (exact) { if (isAl(f[e])) continue; } else { while (isAl(f[e])) e++; }
+      if (negated(i, e, f.slice(i, e))) continue;
+      add(i, e, o);
+    }
+  });
+  // b) mehko ujemanje (OCR napake: g1uten, alkoho1 ...)
+  const taken = new Set(hits.map(h => h.start));
+  const fz = kws.map(o => Object.assign({}, o, { fk: fold(o.k).trim() })).filter(o => o.fk.length >= CONFIG.FUZZY.minLen && /^[a-z]+$/.test(o.fk) && !o.k.endsWith(' '));
+  if (fz.length) {
+    const re = /[a-z0-9]+/g; let m;
+    while ((m = re.exec(f))) {
+      const t = m[0], i = m.index;
+      if (t.length < 5 || taken.has(i) || CONFIG.FUZZY.ignore.some(w => t.indexOf(w) === 0)) continue;
+      for (const o of fz) {
+        const mx = o.fk.length >= CONFIG.FUZZY.longLen ? 2 : 1; let ok = false;
+        for (let n = o.fk.length - mx; n <= o.fk.length + mx && !ok; n++) if (n > 0 && n <= t.length && lev(o.fk, t.slice(0, n), mx) <= mx) ok = true;
+        if (ok) { if (!negated(i, i + t.length, t)) { add(i, i + t.length, o); taken.add(i); } break; }
+      }
+    }
+  }
+  // c) alkohol v odstotkih ("4,5 % vol", "alc. 4.5%")
+  if (active.alcohol) {
+    const o = { label: 'Alkohol', icon: '🍺', fid: 'alcohol' };
+    ALC_PCT.forEach(src => { const re = new RegExp(src.source, 'g'); let m; while ((m = re.exec(f))) { const s = m.index + m[1].length; add(s, m.index + m[0].length, o, 'match'); } });
+  }
+  // d) E-aditivi
+  if (active.eadd) {
+    const o = { label: 'E-aditiv', icon: '🏷️', fid: 'eadd' }, re = new RegExp(E_REGEX.source, 'g'); let m;
+    while ((m = re.exec(f))) { const s = m.index + m[1].length; hits.push({ start: s, end: s + m[2].length, word: text.slice(s, s + m[2].length).toUpperCase().replace(/[\s-]/g, ''), label: o.label, icon: o.icon, fid: o.fid, level: lvl(s) }); }
+  }
+  // e) "brezalkoholno": pijača z alkoholom v imenu → samo opozorilo
+  if (active.alcohol && ALC_FREE.test(f)) hits.forEach(h => { if (h.fid === 'alcohol') h.level = 'trace'; });
+
   hits.sort((a, b) => a.start - b.start || b.end - a.end);
   return { status: hits.some(h => h.level === 'match') ? 'bad' : hits.length ? 'warn' : 'ok', hits };
 }
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
-function highlight(text, hits) { let o = '', p = 0; hits.forEach(h => { if (h.start < p) return; o += esc(text.slice(p, h.start)) + '<mark class="' + (h.level === 'trace' ? 't' : 'm') + '">' + esc(text.slice(h.start, h.end)) + '</mark>'; p = h.end; }); return o + esc(text.slice(p)); }
-
-// --- 5. runLocalOcr(blob, onProgress) → Promise<string>: lokalni OCR (tesseract.js) ---
-async function runLocalOcr(blob, onProgress) {
-  if (!window.Tesseract) throw new Error('tesseract.js ni naložen');
-  const r = await Tesseract.recognize(blob, CONFIG.OCR.lang, { langPath: CONFIG.OCR.langPath, logger: m => { if (m.status === 'recognizing text') onProgress(m.progress); } });
-  return r.data.text.trim();
+function uniqueHits(hits) { // en zapis na besedo (za oznake)
+  const m = new Map();
+  hits.forEach(h => { const k = h.word.toLowerCase() + '|' + h.fid; const p = m.get(k); if (!p || (p.level === 'trace' && h.level === 'match')) m.set(k, h); });
+  return [...m.values()];
+}
+function textStats(text) { // koliko besed je prebranih in ali je najden seznam sestavin
+  const f = fold(text);
+  return { words: new Set(f.match(/[a-z]{3,}/g) || []).size, cue: /sestavin|ingredient|zutaten|sastojc|sastav|ingrediente/.test(f) };
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function highlight(text, hits) { // poudari zadetke; povečani in obarvani
+  let o = '', p = 0;
+  hits.forEach(h => { if (h.start < p) return; o += esc(text.slice(p, h.start)) + '<mark class="' + (h.level === 'trace' ? 't' : 'm') + '">' + esc(text.slice(h.start, h.end)) + '</mark>'; p = h.end; });
+  return o + esc(text.slice(p));
 }
 
-// --- 6. STANJE ---
-const state = { tab: 'scan', stream: null,
-  settings: Object.assign({ active: { ...CONFIG.DEFAULT_ACTIVE }, custom: [], eNumbers: false, theme: 'indigo', mode: 'auto' }, StorageManager.get(CONFIG.KEYS.settings, {})),
-  history: StorageManager.get(CONFIG.KEYS.history, []) };
+// =====================================================================
+// --- 4. SHRANJEVANJE, PRIJAVA, STANJE ---
+// =====================================================================
+const StorageManager = { // localStorage z rezervo v pomnilniku
+  _m: {},
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return k in this._m ? this._m[k] : d; } },
+  set(k, v) { this._m[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* zasebni način */ } },
+  remove(k) { delete this._m[k]; try { localStorage.removeItem(k); } catch (e) { } }
+};
+// --- AuthService: DEMO prijava (samo na tej napravi). Premium = prijavljen uporabnik. ---
+// Za Supabase zamenjaj telo signIn/signOut/restore:
+//   const sb = supabase.createClient(CONFIG.SUPABASE.url, CONFIG.SUPABASE.anonKey);
+//   signIn  → sb.auth.signInWithOAuth({ provider: 'google' })
+//   signOut → sb.auth.signOut()
+//   restore → sb.auth.getUser()  (uporabnik: { email, name, premium })
+const AuthService = {
+  user: StorageManager.get(CONFIG.KEYS.auth, null),
+  isPremium() { return !!(this.user && this.user.premium); },
+  async signIn(email) {
+    const name = email.split('@')[0].replace(/[._-]+/g, ' ');
+    this.user = { email, name: name.charAt(0).toUpperCase() + name.slice(1), premium: true, demo: true };
+    StorageManager.set(CONFIG.KEYS.auth, this.user); return this.user;
+  },
+  async signOut() { this.user = null; StorageManager.remove(CONFIG.KEYS.auth); }
+};
+const DEFAULTS = { active: { gluten: true }, custom: [], theme: 'indigo', mode: 'auto', vibrate: true, autoStop: true, autoDone: true };
+const state = {
+  tab: 'scan',
+  settings: Object.assign({}, DEFAULTS, StorageManager.get(CONFIG.KEYS.settings, {})),
+  history: StorageManager.get(CONFIG.KEYS.history, []),
+  meta: Object.assign({ scans: 0, ok: 0, bad: 0, warn: 0, none: 0 }, StorageManager.get(CONFIG.KEYS.meta, {}))
+};
 const saveS = () => StorageManager.set(CONFIG.KEYS.settings, state.settings);
 const saveH = () => StorageManager.set(CONFIG.KEYS.history, state.history);
-const $ = id => document.getElementById(id);
-// --- TEME: [id, ime, barva 1, barva 2]; nova tema = nova vrstica tu + pravilo :root[data-accent=id] v CSS ---
-const THEMES = [['indigo','Indigo','#5b5bf0','#a855f7'],['ocean','Ocean','#0891b2','#3b82f6'],['sunset','Sunset','#f97316','#ec4899'],['rose','Rose','#e11d48','#fb7185'],['violet','Violet','#7c3aed','#d946ef'],['graphite','Graphite','#64748b','#94a3b8']];
-function applyTheme() { const r = document.documentElement, s = state.settings; r.dataset.accent = s.theme; if (s.mode === 'auto') r.removeAttribute('data-theme'); else r.dataset.theme = s.mode; }
-const VERDICT = { ok: { icon: '✓', title: 'OK', sub: 'Nič problematičnega ni najdeno' }, bad: { icon: '✕', title: 'NI OK', sub: 'Najdeno, kar ne ustreza' }, warn: { icon: '!', title: 'POZOR', sub: 'Možne sledi' } };
-
-// --- 7. REZULTAT: celozaslonski zeleno/rdeče; najdene sestavine so velike in obarvane. Samodejno shrani v zgodovino. ---
-function showResult(text, source) {
-  const r = analyzeIngredients(text, state.settings.active, state.settings.custom, state.settings.eNumbers), V = VERDICT[r.status];
-  const uniq = [...new Set(r.hits.map(h => h.word.toLowerCase()))].map(w => r.hits.find(h => h.word.toLowerCase() === w));
-  state.history.unshift({ id: Date.now(), ts: Date.now(), status: r.status, hits: uniq.map(h => ({ word: h.word, label: h.label })), text, source });
-  state.history = state.history.slice(0, CONFIG.HISTORY_MAX); saveH();
-  $('layer').innerHTML = `<div class="ov ${r.status}" role="alert"><div class="big">${V.icon}</div><h2>${V.title}</h2><div>${V.sub}${uniq.length ? ' · ' + uniq.length : ''}</div>
-    <div class="found">${uniq.map(h => `<b>${esc(h.word)}</b>`).join('')}</div>
-    <div class="hl">${highlight(text, r.hits) || 'Ni prebranega besedila.'}</div>
-    <div class="acts"><button id="again">📷 Skeniraj znova</button><button id="close">Zapri</button></div></div>`;
-  $('again').onclick = () => { $('layer').innerHTML = ''; openCamera(); };
-  $('close').onclick = () => { $('layer').innerHTML = ''; };
+const saveM = () => StorageManager.set(CONFIG.KEYS.meta, state.meta);
+// effective(): veljavni filtri glede na paket (neprijavljen = največ 1 filter, brez lastnih besed)
+function effective() {
+  const s = state.settings, prem = AuthService.isPremium();
+  let ids = PRESET_FILTERS.map(p => p.id).filter(id => s.active[id]);
+  if (!prem) ids = ids.slice(0, CONFIG.PLAN.freeMaxFilters);
+  const active = {}; ids.forEach(id => { active[id] = true; });
+  const custom = prem ? s.custom : [];
+  return { active, ids, custom, any: ids.length > 0 || custom.length > 0, prem };
 }
-function showBusy(msg, p) { $('layer').innerHTML = `<div class="ov" style="background:var(--ac);justify-content:center"><h2>${esc(msg)}</h2><div class="prog"><i id="pb" style="width:${(p || 0) * 100}%"></i></div></div>`; }
+function normalizePlan() { // po odjavi ostane samo en filter
+  const e = effective(); state.settings.active = e.active; saveS();
+}
+const VERDICT = {
+  ok: { title: 'OK', sub: 'Nič nezaželenega ni najdeno' },
+  bad: { title: 'NI OK', sub: 'Najdeno je, kar ne ustreza' },
+  warn: { title: 'POZOR', sub: 'Možne sledi ali opozorilo' },
+  none: { title: 'NI PREBRANO', sub: 'Premalo besedila – približaj in skeniraj počasneje' }
+};
 
-// --- 8. KAMERA: getUserMedia (zadnja kamera) + zajem slike; rezerva: <input capture> ---
-function stopCam() { if (state.stream) { state.stream.getTracks().forEach(t => t.stop()); state.stream = null; } }
-async function openCamera() {
-  try {
-    state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } }, audio: false });
-  } catch (e) { return $('fileCam').click(); }
-  $('layer').innerHTML = `<div class="cam"><video id="vid" playsinline muted autoplay></video><div class="frame"></div>
-    <div class="bar"><button class="x" id="cx">Prekliči</button><button class="shut" id="shut" aria-label="Zajemi"></button><span style="width:78px"></span></div></div>`;
-  $('vid').srcObject = state.stream;
-  $('cx').onclick = () => { stopCam(); $('layer').innerHTML = ''; };
-  $('shut').onclick = () => {
-    const v = $('vid'), c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
-    stopCam(); c.toBlob(b => processImage(b), 'image/jpeg', .92);
+// =====================================================================
+// --- 5. SLIKA → CANVAS (izrez, vrtenje, predobdelava za OCR) ---
+// renderTo(src, sx,sy,sw,sh, rot, targetLong, maxPx) → { canvas, sc, ow, oh, rot, sx, sy }
+//   src: <video> / ImageBitmap / <img>; rot: 0 | 90 | 270
+// unmap(info, px, py) → [x,y] v koordinatah vira (za risanje okvirjev)
+// enhance(canvas, mode): 'gray' (kontrast), 'bin' (adaptivni prag), 'inv' (obrnjena polariteta)
+// =====================================================================
+function renderTo(src, sx, sy, sw, sh, rot, targetLong, maxPx) {
+  let sc = Math.min(2, targetLong / Math.max(sw, sh));
+  let ow = Math.max(8, Math.round(sw * sc)), oh = Math.max(8, Math.round(sh * sc));
+  if (ow * oh > maxPx) { const k = Math.sqrt(maxPx / (ow * oh)); sc *= k; ow = Math.round(sw * sc); oh = Math.round(sh * sc); }
+  const c = document.createElement('canvas'), swap = rot === 90 || rot === 270;
+  c.width = swap ? oh : ow; c.height = swap ? ow : oh;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.save(); x.translate(c.width / 2, c.height / 2); x.rotate(rot * Math.PI / 180);
+  x.drawImage(src, sx, sy, sw, sh, -ow / 2, -oh / 2, ow, oh); x.restore();
+  return { canvas: c, sc, ow, oh, rot, sx, sy };
+}
+function unmap(info, px, py) {
+  let u = px, v = py;
+  if (info.rot === 90) { const xp = px - info.canvas.width / 2, yp = py - info.canvas.height / 2; u = yp + info.ow / 2; v = -xp + info.oh / 2; }
+  else if (info.rot === 270) { const xp = px - info.canvas.width / 2, yp = py - info.canvas.height / 2; u = -yp + info.ow / 2; v = xp + info.oh / 2; }
+  return [info.sx + u / info.sc, info.sy + v / info.sc];
+}
+function enhance(canvas, mode) {
+  const ctx = canvas.getContext('2d', { willReadFrequently: true }), w = canvas.width, h = canvas.height, n = w * h;
+  const img = ctx.getImageData(0, 0, w, h), p = img.data, g = new Uint8Array(n), hist = new Uint32Array(256);
+  let sum = 0;
+  for (let i = 0, j = 0; i < n; i++, j += 4) { const v = (p[j] * 77 + p[j + 1] * 150 + p[j + 2] * 29) >> 8; g[i] = v; hist[v]++; sum += v; }
+  let lo = 0, hi = 255, a = 0;
+  while (lo < 254 && (a += hist[lo]) < n * 0.01) lo++;
+  a = 0; while (hi > 1 && (a += hist[hi]) < n * 0.01) hi--;
+  const k = 255 / Math.max(24, hi - lo), dark = (sum / n) < 105, invert = mode === 'inv' ? !dark : dark;
+  for (let i = 0; i < n; i++) { let v = (g[i] - lo) * k; v = v < 0 ? 0 : v > 255 ? 255 : v; g[i] = invert ? 255 - v : v; }
+  if (mode === 'bin') { // adaptivni prag prek integralne slike
+    const W = w + 1, I = new Uint32Array(W * (h + 1)), r = Math.max(10, Math.round(Math.min(w, h) / 28));
+    for (let y = 0; y < h; y++) { let row = 0; for (let x = 0; x < w; x++) { row += g[y * w + x]; I[(y + 1) * W + x + 1] = I[y * W + x + 1] + row; } }
+    const out = new Uint8Array(n);
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - r), y1 = Math.min(h - 1, y + r);
+      for (let x = 0; x < w; x++) {
+        const x0 = Math.max(0, x - r), x1 = Math.min(w - 1, x + r), area = (x1 - x0 + 1) * (y1 - y0 + 1);
+        const s = I[(y1 + 1) * W + x1 + 1] - I[y0 * W + x1 + 1] - I[(y1 + 1) * W + x0] + I[y0 * W + x0];
+        out[y * w + x] = g[y * w + x] * area < s * 0.88 ? 0 : 255;
+      }
+    }
+    g.set(out);
+  }
+  for (let i = 0, j = 0; i < n; i++, j += 4) { p[j] = p[j + 1] = p[j + 2] = g[i]; p[j + 3] = 255; }
+  ctx.putImageData(img, 0, 0);
+}
+
+// =====================================================================
+// --- 6. runLocalOcr: OcrEngine (tesseract.js, lokalno v brskalniku) ---
+// OcrEngine.run(canvas, psm) → Promise<data>  (data.text, data.lines[], data.words[] z bbox)
+// Opravila se izvajajo po vrsti (veriga), delavec se ponovno uporablja.
+// =====================================================================
+const OcrEngine = {
+  worker: null, loading: null, psm: '', chain: Promise.resolve(), onLog: null,
+  ready() {
+    if (this.worker) return Promise.resolve(this.worker);
+    if (!this.loading) {
+      this.loading = (async () => {
+        if (!window.Tesseract) throw new Error('OCR knjižnica se ni naložila. Preveri internetno povezavo.');
+        const w = await Tesseract.createWorker(CONFIG.OCR.lang, 1, { langPath: CONFIG.OCR.langPath, logger: m => { if (this.onLog) this.onLog(m); } });
+        await w.setParameters({ preserve_interword_spaces: '1', user_defined_dpi: '300' });
+        this.worker = w; return w;
+      })().catch(e => { this.loading = null; throw e; });
+    }
+    return this.loading;
+  },
+  run(canvas, psm) {
+    const job = this.chain.then(async () => {
+      const w = await this.ready();
+      if (psm !== this.psm) { await w.setParameters({ tessedit_pageseg_mode: psm }); this.psm = psm; }
+      const r = await w.recognize(canvas); return r.data;
+    });
+    this.chain = job.catch(() => { });
+    return job;
+  },
+  async stop() { const w = this.worker; this.worker = null; this.loading = null; this.psm = ''; if (w) { try { await w.terminate(); } catch (e) { } } }
+};
+function linesOf(data) { // enotna oblika vrstic z besedami
+  if (data.lines && data.lines.length) return data.lines;
+  if (data.words && data.words.length) return [{ text: data.words.map(w => w.text).join(' '), words: data.words }];
+  return [{ text: data.text || '', words: [] }];
+}
+
+// =====================================================================
+// --- 7. SEJA SKENIRANJA: združevanje prebranega besedila iz več okvirjev in slik ---
+// newSession() → { text, seen, vocab, frames, shots, rot }
+// ingest(S, text) doda nove vrstice (brez dvojnikov) in vrne število dodanih
+// =====================================================================
+function newSession() { return { text: '', seen: new Set(), vocab: new Set(), frames: 0, shots: 0, rot: 0, low: 0 }; }
+function ingest(S, text) {
+  let added = 0;
+  String(text || '').split('\n').forEach(raw => {
+    const line = raw.replace(/\s+/g, ' ').trim();
+    if (line.length < 3) return;
+    if (!/[a-zA-ZčšžČŠŽ]{3}/.test(line) && !/\d\s*%/.test(line)) return;
+    const key = fold(line).replace(/[^a-z0-9%]/g, '');
+    if (!key || S.seen.has(key)) return;
+    S.seen.add(key); S.text += line + '\n'; added++;
+    (fold(line).match(/[a-z]{3,}/g) || []).forEach(w => S.vocab.add(w));
+  });
+  return added;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function vibrate(ms) { if (state.settings.vibrate && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) { } } }
+
+// deepAnalyze: temeljita analiza ene slike z več predobdelavami (+ vrtenje, če je prebranega malo)
+async function deepAnalyze(S, src, w, h, onStep) {
+  const plan = [['gray', '6'], ['bin', '11'], ['inv', '11']], jobs = plan.map(p => [S.rot, p[0], p[1]]);
+  let step = 0, total = jobs.length;
+  const one = async (rot, mode, psm) => {
+    onStep(++step, total);
+    const info = renderTo(src, 0, 0, w, h, rot, CONFIG.SCAN.stillLong, CONFIG.SCAN.stillMaxPx);
+    enhance(info.canvas, mode);
+    const d = await OcrEngine.run(info.canvas, psm); ingest(S, d.text);
   };
-}
-async function processImage(blob) {
-  showBusy('Berem sestavine …', 0);
-  try { const t = await runLocalOcr(blob, p => { const b = $('pb'); if (b) b.style.width = p * 100 + '%'; }); showResult(t, 'kamera'); }
-  catch (e) {
-    $('layer').innerHTML = `<div class="ov" style="background:var(--ac);justify-content:center"><h2>Branje ni uspelo</h2><p>${esc(e.message || '')} — brskalnik morda blokira prenos OCR modela. Besedilo prilepite ročno ali odprite aplikacijo v običajnem brskalniku.</p><div class="acts" style="margin-top:20px"><button id="cl">Zapri</button></div></div>`;
-    $('cl').onclick = () => { $('layer').innerHTML = ''; };
+  for (const j of jobs) await one(j[0], j[1], j[2]);
+  if (S.vocab.size < 12) { // morda je besedilo na boku (steklenica) – poskusi vrtenje
+    total += 4;
+    for (const rot of [90, 270]) for (const p of [plan[0], plan[1]]) await one(rot, p[0], p[1]);
   }
 }
 
-// --- 9. ZAVIHKI ---
-const ScanTab = { render() {
-  const act = PRESET_FILTERS.filter(p => state.settings.active[p.id]).map(p => `<span class="chip">${esc(p.name)}</span>`);
-  if (state.settings.custom.length) act.push(`<span class="chip">Lastno ${state.settings.custom.length}</span>`);
-  $('app').innerHTML = `<h1>CleanScan</h1>
-  <div class="card"><div class="row">${act.join('') || '<span class="kw">Ni aktivnih filtrov</span>'}<button class="sm" id="ef">Uredi</button></div>
-  <label class="sw" style="margin-top:12px"><span><b>Išči E-aditive</b><br><span class="kw">E100–E1521 označi kot nezaželene</span></span><input type="checkbox" id="eT" ${state.settings.eNumbers ? 'checked' : ''}></label></div>
-  <div class="hero"><button id="scanBtn"><span>📷</span>SKENIRAJ</button><p class="kw">Usmeri na seznam sestavin in pritisni</p></div>
-  <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
-  <details class="card"><summary><b>Ročni vnos besedila</b></summary><textarea id="txt" placeholder="Prilepi sestavine …" style="margin-top:10px"></textarea>
-  <div class="row" style="margin-top:8px"><button class="pri sm" id="chk">Preveri</button><button class="sm" data-s="safe">Varen</button><button class="sm" data-s="match">Z zadetki</button><button class="sm" data-s="trace">Sledi</button></div></details>`;
-  $('ef').onclick = () => setTab('filters');
-  $('eT').onchange = e => { state.settings.eNumbers = e.target.checked; saveS(); };
-  $('scanBtn').onclick = openCamera;
-  $('fileCam').onchange = e => { if (e.target.files[0]) processImage(e.target.files[0]); e.target.value = ''; };
-  $('chk').onclick = () => { const t = $('txt').value.trim(); if (t) showResult(t, 'ročni vnos'); };
-  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => showResult(SAMPLES[b.dataset.s], 'testni primer'));
-} };
-const FiltersTab = { render() {
-  $('app').innerHTML = `<h1>Filtri</h1><div class="card">${PRESET_FILTERS.map(p => `<label class="f"><input type="checkbox" data-f="${p.id}" ${state.settings.active[p.id] ? 'checked' : ''}><span><b>${esc(p.name)}</b><br><span class="kw">sl · en · de · hr</span></span></label>`).join('')}</div>
-  <h2 style="font-size:16px">Lastne besede</h2><div class="card"><div class="row"><input type="text" id="kw" placeholder="npr. gorčica" style="flex:1" aria-label="Nova beseda"><button class="pri" id="add">Dodaj</button></div><div class="row" style="margin-top:10px" id="cl"></div></div>`;
-  document.querySelectorAll('[data-f]').forEach(c => c.onchange = () => { state.settings.active[c.dataset.f] = c.checked; saveS(); });
-  const add = () => { const v = $('kw').value.trim(); if (v && !state.settings.custom.includes(v)) { state.settings.custom.push(v); saveS(); } $('kw').value = ''; this.list(); };
-  $('add').onclick = add; $('kw').onkeydown = e => { if (e.key === 'Enter') add(); }; this.list();
-}, list() {
-  const c = state.settings.custom;
-  $('cl').innerHTML = c.length ? c.map((k, i) => `<span class="chip">${esc(k)} <button class="sm" data-d="${i}" aria-label="Izbriši ${esc(k)}" style="min-height:24px;padding:0 6px;border:0;background:transparent;color:inherit">✕</button></span>`).join('') : '<span class="kw">Ni lastnih besed.</span>';
-  document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { state.settings.custom.splice(+b.dataset.d, 1); saveS(); this.list(); });
-} };
-const HistoryTab = { render() {
-  const h = state.history;
-  $('app').innerHTML = `<h1>Zgodovina</h1>` + (h.length ? h.map(e => `<div class="card"><span class="pill ${e.status}">${VERDICT[e.status].title}</span> <span class="kw">${new Date(e.ts).toLocaleString('sl-SI')} · ${esc(e.source)}</span>
-    <div style="margin:6px 0">${e.hits.length ? [...new Set(e.hits.map(x => esc(x.word)))].join(', ') : 'Brez zadetkov'}</div>
-    <div class="row"><button class="sm" data-o="${e.id}">Odpri</button><button class="sm danger" data-x="${e.id}">Izbriši</button></div></div>`).join('') + '<button class="danger" id="all">Izbriši vse</button>' : '<div class="card empty">Zgodovina je prazna. Vsak sken se shrani samodejno.</div>');
-  document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const e = state.history.find(x => x.id == b.dataset.o), keep = state.history.slice(); showResult(e.text, e.source); state.history = keep; saveH(); });
-  document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { state.history = state.history.filter(x => x.id != b.dataset.x); saveH(); this.render(); });
-  if ($('all')) $('all').onclick = () => { state.history = []; saveH(); this.render(); };
-} };
-const LookTab = { render() {
+// =====================================================================
+// --- 8. ŽIVA KAMERA ---
+// Kamera ostane odprta; OCR teče na izrezu (okvir) v zanki, besedilo se sešteva,
+// zadetki so v živo obarvani in povečani. Tipka "posnemi" doda temeljito analizo slike.
+// =====================================================================
+function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function drawWordBox(c, x, y, w, h, hit, label) {
+  if (!hit) { c.strokeStyle = 'rgba(52,211,153,.8)'; c.lineWidth = 1.5; c.strokeRect(x, y, w, h); return; }
+  c.fillStyle = 'rgba(255,59,48,.38)'; c.strokeStyle = '#ff3b30'; c.lineWidth = 3; c.fillRect(x, y, w, h); c.strokeRect(x, y, w, h);
+  const fs = Math.max(20, h * 1.5); c.font = '900 ' + fs + 'px system-ui,sans-serif'; c.textBaseline = 'middle';
+  const tw = c.measureText(label).width + 24, th = fs * 1.3, cw = c.canvas.width / (c.__dpr || 1);
+  const lx = Math.min(Math.max(6, x + w / 2 - tw / 2), cw - tw - 6), ly = Math.max(6, y - th - 8);
+  c.fillStyle = '#ff3b30'; roundRect(c, lx, ly, tw, th, 12); c.fill(); c.fillStyle = '#fff'; c.fillText(label, lx + 12, ly + th / 2 + 1);
+}
+function stageMap(v, stage) {
+  const ew = stage.clientWidth, eh = stage.clientHeight, vw = v.videoWidth, vh = v.videoHeight, s = Math.max(ew / vw, eh / vh);
+  return { ew, eh, vw, vh, s, ox: (ew - vw * s) / 2, oy: (eh - vh * s) / 2 };
+}
+function roiRect(v, stage, frame) { // okvir na zaslonu → izrez v pikslih videa
+  const m = stageMap(v, stage), fr = frame.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+  const x0 = (fr.left - sr.left - m.ox) / m.s, y0 = (fr.top - sr.top - m.oy) / m.s, x1 = (fr.right - sr.left - m.ox) / m.s, y1 = (fr.bottom - sr.top - m.oy) / m.s;
+  const x = Math.max(0, x0), y = Math.max(0, y0);
+  return { x, y, w: Math.max(16, Math.min(m.vw, x1) - x), h: Math.max(16, Math.min(m.vh, y1) - y), m };
+}
+function closeLayer() { $('layer').innerHTML = ''; }
+function busyUi(title, sub) {
+  $('layer').innerHTML = '<div class="busy"><div class="spin"></div><h2 id="bT">' + esc(title) + '</h2><div id="bS">' + esc(sub || '') + '</div><div class="prog"><i id="bP"></i></div></div>';
+}
+function busySet(t, s, p) { if ($('bT')) $('bT').textContent = t; if ($('bS') && s != null) $('bS').textContent = s; if ($('bP') && p != null) $('bP').style.width = Math.round(p * 100) + '%'; }
+function ocrFail(e) {
+  closeLayer();
+  openSheet('<h2 class="sht">Branje ni uspelo</h2><p class="mu">' + esc(e && e.message ? e.message : 'Neznana napaka.') + '</p><p class="mu sm">Lahko vpišeš ali prilepiš besedilo ročno.</p><button class="btn pri wide" id="fbMan">⌨️ Vpiši besedilo</button>', () => { $('fbMan').onclick = () => { closeSheet(); openManual(); }; });
+}
+function ocrLogLabel(m) {
+  const st = m.status || ''; const p = m.progress != null ? ' ' + Math.round(m.progress * 100) + ' %' : '';
+  if (/core/.test(st)) return 'Nalagam OCR jedro' + p;
+  if (/language/.test(st)) return 'Nalagam jezikovni model' + p;
+  if (/initializ/.test(st)) return 'Pripravljam OCR …';
+  return '';
+}
+
+async function openCamera() {
+  const cfg = effective();
+  if (!cfg.any) { toast('Najprej izberi filter'); setTab('filters'); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); }
+  catch (e) { toast('Kamera ni dostopna – izberi sliko'); $('fileCam').click(); return; }
+  const S = newSession(); Object.assign(S, { stream, cfg, run: true, closed: false, deep: false, t0: Date.now(), hitAt: 0, prevHits: 0, lastNew: Date.now() });
+  $('layer').innerHTML = '<div class="cam" id="cam"><div class="tbar"><i id="tb"></i></div><div class="stage" id="stage"><video id="vid" playsinline muted autoplay></video><canvas class="ovc" id="ovc"></canvas>' +
+    '<div class="frame" id="frame"><i></i><i></i><i></i><i></i><span class="ln"></span></div><div class="flash" id="flash"></div>' +
+    '<div class="hud"><div class="st" id="hs">Zaganjam kamero …</div><div class="fd" id="hf"></div></div>' +
+    '<div class="side"><button id="bTorch" hidden aria-label="Svetilka">🔦</button><button id="bRot" aria-label="Obrni besedilo">⟳</button></div>' +
+    '<input class="zm" type="range" id="zm" hidden aria-label="Zoom"></div>' +
+    '<div class="ctl"><button class="cx" id="cx" aria-label="Prekliči">✕</button><button class="shut" id="shut" aria-label="Posnemi sliko"><span></span><em id="shotN" hidden>0</em></button><button class="fin" id="fin">Rezultat</button></div></div>';
+  const v = $('vid'), stage = $('stage'), frame = $('frame'), cam = $('cam'), ov = $('ovc');
+  v.srcObject = stream; v.play().catch(() => { });
+  const track = stream.getVideoTracks()[0], caps = (track.getCapabilities && track.getCapabilities()) || {};
+  try { if (caps.focusMode && caps.focusMode.indexOf('continuous') !== -1) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => { }); } catch (e) { }
+  if (caps.torch) { const bt = $('bTorch'); bt.hidden = false; let on = false; bt.onclick = () => { on = !on; track.applyConstraints({ advanced: [{ torch: on }] }).catch(() => { }); bt.classList.toggle('on', on); }; }
+  if (caps.zoom) { const z = $('zm'); z.hidden = false; z.min = caps.zoom.min; z.max = caps.zoom.max; z.step = caps.zoom.step || 0.1; z.value = caps.zoom.min; z.oninput = () => track.applyConstraints({ advanced: [{ zoom: +z.value }] }).catch(() => { }); }
+  const canCap = typeof ImageCapture !== 'undefined'; let imgCap = null; try { if (canCap) imgCap = new ImageCapture(track); } catch (e) { }
+  const ctx = ov.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const status = (txt, cls) => { if (S.closed) return; $('hs').textContent = txt; cam.className = 'cam' + (cls ? ' ' + cls : ''); };
+  const stop = () => { S.run = false; S.closed = true; try { stream.getTracks().forEach(t => t.stop()); } catch (e) { } };
+  S.stop = stop;
+  const rots = [0, 90, 270];
+  $('bRot').onclick = () => { S.rot = rots[(rots.indexOf(S.rot) + 1) % 3]; toast(S.rot === 0 ? 'Besedilo: vodoravno' : 'Besedilo: obrnjeno ' + S.rot + '°'); };
+  $('cx').onclick = () => { stop(); closeLayer(); };
+  const finish = () => { if (S.closed) return; stop(); finishScan(S, 'kamera'); };
+  $('fin').onclick = finish;
+
+  // HUD: analiza zbranega besedila, obarvan okvir, čipi z najdenimi besedami
+  const refresh = () => {
+    if (S.closed) return;
+    const a = analyzeIngredients(S.text, S.cfg.active, S.cfg.custom), u = uniqueHits(a.hits);
+    $('hf').innerHTML = u.map(h => '<b>' + esc(h.word) + '</b>').join('');
+    if (u.length > S.prevHits) vibrate(90); S.prevHits = u.length;
+    if (a.status === 'bad') { status('✕ NAJDENO · ' + u.length, 'hit'); if (!S.hitAt) S.hitAt = Date.now(); }
+    else if (a.status === 'warn') status('! Možne sledi', 'warn');
+    else if (S.vocab.size >= 25) status('✓ Zaenkrat OK · ' + S.vocab.size + ' besed', 'ok');
+    else status('Skeniram … ' + S.vocab.size + ' besed · premikaj počasi', '');
+    return a;
+  };
+  const drawBoxes = (data, info, roi) => {
+    if (S.closed) return;
+    const m = roi.m; ov.width = m.ew * dpr; ov.height = m.eh * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.__dpr = dpr;
+    ctx.clearRect(0, 0, m.ew, m.eh);
+    linesOf(data).forEach(l => {
+      const ws = (l.words || []).filter(w => w.bbox && w.confidence >= 50 && /[a-zA-Z0-9]/.test(w.text)); if (!ws.length) return;
+      let str = '', offs = [];
+      ws.forEach(w => { offs.push([str.length, str.length + w.text.length]); str += w.text + ' '; });
+      const hs = analyzeIngredients(str, S.cfg.active, S.cfg.custom).hits;
+      ws.forEach((w, i) => {
+        const hit = hs.find(h => h.start < offs[i][1] && h.end > offs[i][0]);
+        const p0 = unmap(info, w.bbox.x0, w.bbox.y0), p1 = unmap(info, w.bbox.x1, w.bbox.y1);
+        const x0 = Math.min(p0[0], p1[0]) * m.s + m.ox, x1 = Math.max(p0[0], p1[0]) * m.s + m.ox, y0 = Math.min(p0[1], p1[1]) * m.s + m.oy, y1 = Math.max(p0[1], p1[1]) * m.s + m.oy;
+        drawWordBox(ctx, x0, y0, x1 - x0, y1 - y0, !!hit, hit ? hit.word.toUpperCase() : '');
+      });
+    });
+    clearTimeout(S.clr); S.clr = setTimeout(() => { if (!S.closed) ctx.clearRect(0, 0, ov.width, ov.height); }, 1600);
+  };
+
+  // fotografiranje: temeljita analiza slike (polna ločljivost, če jo naprava omogoča)
+  $('shut').onclick = async () => {
+    if (S.deep || S.closed) return;
+    S.deep = true; $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go'); vibrate(30);
+    status('📸 Analiziram sliko …', '');
+    try {
+      let src = v, w = v.videoWidth, h = v.videoHeight;
+      if (imgCap) { try { const blob = await Promise.race([imgCap.takePhoto(), sleep(4000).then(() => null)]); if (blob) { const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' }); src = bmp; w = bmp.width; h = bmp.height; } } catch (e) { } }
+      await deepAnalyze(S, src, w, h, (i, t) => status('📸 Analiziram sliko ' + i + '/' + t + ' …', ''));
+      S.shots++; $('shotN').hidden = false; $('shotN').textContent = S.shots;
+    } catch (e) { toast('Analiza slike ni uspela'); }
+    S.deep = false; refresh();
+  };
+
+  // zagon OCR motorja (prvič se prenese model)
+  OcrEngine.onLog = m => { const t = ocrLogLabel(m); if (t && !S.closed && S.frames === 0) status(t, ''); };
+  try { status('Nalagam OCR … (prvič ~10 MB)', ''); await OcrEngine.ready(); }
+  catch (e) { stop(); return ocrFail(e); }
+  status('Skeniram … premikaj počasi', '');
+
+  // glavna zanka: izrez → predobdelava → OCR → seštevanje → HUD
+  const seq = [['gray', '6'], ['bin', '11'], ['gray', '6'], ['inv', '11']];
+  while (S.run && !S.closed && (Date.now() - S.t0) < CONFIG.SCAN.maxSeconds * 1000) {
+    if (S.deep || !v.videoWidth) { await sleep(150); continue; }
+    try {
+      const roi = roiRect(v, stage, frame), info = renderTo(v, roi.x, roi.y, roi.w, roi.h, S.rot, CONFIG.SCAN.liveLong, CONFIG.SCAN.liveMaxPx), step = seq[S.frames % seq.length];
+      enhance(info.canvas, step[0]);
+      const data = await OcrEngine.run(info.canvas, step[1]);
+      if (S.closed) break;
+      S.frames++; if (ingest(S, data.text)) S.lastNew = Date.now(); drawBoxes(data, info, roi);
+      // samodejno vrtenje: če se skoraj nič ne prebere, poskusi drugo orientacijo
+      const good = linesOf(data).reduce((n, l) => n + (l.words || []).filter(w => w.confidence >= 60 && /[a-zA-Z]{3}/.test(w.text)).length, 0);
+      if (good >= 8) S.low = 0; else if (++S.low >= 4 && S.vocab.size < 10) { S.rot = rots[(rots.indexOf(S.rot) + 1) % 3]; S.low = 0; }
+      const a = refresh();
+      $('tb').style.width = Math.min(100, (Date.now() - S.t0) / (CONFIG.SCAN.maxSeconds * 10)) + '%';
+      // samodejni konec, ko je seznam sestavin prebran in se nič novega ne dodaja
+      if (a && a.status !== 'bad' && state.settings.autoDone && S.vocab.size >= CONFIG.MIN_WORDS && textStats(S.text).cue) {
+        const left = CONFIG.SCAN.autoDoneQuietMs - (Date.now() - S.lastNew);
+        if (Date.now() - S.t0 > CONFIG.SCAN.autoDoneMinMs && left <= 0) { finish(); break; }
+        if (left > 0 && left <= 3000 && Date.now() - S.t0 > CONFIG.SCAN.autoDoneMinMs) $('hs').textContent += ' · konec čez ' + Math.ceil(left / 1000) + ' s';
+      }
+      if (a && a.status === 'bad' && state.settings.autoStop && S.hitAt && Date.now() - S.hitAt >= CONFIG.SCAN.autoStopAfterHitMs) { finish(); break; }
+    } catch (e) { if (S.closed) break; await sleep(300); }
+    await sleep(CONFIG.SCAN.pauseMs);
+  }
+  if (!S.closed) finish();
+}
+
+// Slika iz galerije ali sistemske kamere → temeljita analiza
+async function analyzeFile(file) {
+  if (!file) return;
+  busyUi('Berem sliko …', 'Pripravljam OCR');
+  const S = newSession(); S.cfg = effective();
+  if (!S.cfg.any) { closeLayer(); toast('Najprej izberi filter'); setTab('filters'); return; }
+  OcrEngine.onLog = m => { const t = ocrLogLabel(m); if (t) busySet('Berem sliko …', t); };
+  try {
+    let bmp; try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { bmp = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); }); }
+    const w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight;
+    await OcrEngine.ready();
+    await deepAnalyze(S, bmp, w, h, (i, t) => busySet('Berem sliko …', 'Analiza ' + i + ' / ' + t, i / t));
+    finishScan(S, 'slika');
+  } catch (e) { ocrFail(e); }
+}
+
+// =====================================================================
+// --- 9. POMOŽNI UI: toast, spodnji list, ikone, teme, konfeti ---
+// =====================================================================
+const $ = id => document.getElementById(id);
+let toastT;
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800); }
+function openSheet(html, mount) {
+  closeSheet();
+  $('sheet').innerHTML = '<div class="bk" id="shBk"></div><div class="sh" role="dialog"><div class="grab"></div>' + html + '</div>';
+  $('shBk').onclick = closeSheet; if (mount) mount();
+}
+function closeSheet() { $('sheet').innerHTML = ''; }
+const ICON = {
+  logo: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>',
+  scan: '<svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>',
+  filters: '<svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>',
+  history: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>',
+  verdict: {
+    ok: '<path pathLength="100" d="M22 52 L43 73 L79 29"/>',
+    bad: '<path pathLength="100" d="M28 28 L72 72"/><path pathLength="100" d="M72 28 L28 72"/>',
+    warn: '<path pathLength="100" d="M50 22 L50 58"/><path pathLength="100" d="M50 77 L50 78"/>',
+    none: '<path pathLength="100" d="M35 38 C35 22 65 22 65 40 C65 54 50 52 50 66"/><path pathLength="100" d="M50 80 L50 81"/>'
+  }
+};
+const THEMES = [['indigo', 'Indigo', '#5b5bf0', '#a855f7'], ['ocean', 'Ocean', '#0891b2', '#3b82f6'], ['sunset', 'Sunset', '#f97316', '#ec4899'], ['rose', 'Rose', '#e11d48', '#fb7185'], ['violet', 'Violet', '#7c3aed', '#d946ef'], ['graphite', 'Graphite', '#475569', '#94a3b8']];
+function applyTheme() {
+  const r = document.documentElement, s = state.settings, t = THEMES.find(x => x[0] === s.theme) || THEMES[0];
+  r.dataset.accent = t[0]; if (s.mode === 'auto') r.removeAttribute('data-mode'); else r.dataset.mode = s.mode;
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t[2];
+}
+function confetti() {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = $('cf'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#ffffff', '#bbf7d0', '#fde68a', '#a5f3fc', '#fbcfe8'];
+  const ps = Array.from({ length: 90 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * 0.4, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 4, s: 6 + Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, c: cols[(Math.random() * cols.length) | 0] }));
+  let t = 0;
+  (function f() { x.clearRect(0, 0, c.width, c.height); ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 0.6); x.restore(); }); if (++t < 120) requestAnimationFrame(f); else x.clearRect(0, 0, c.width, c.height); })();
+}
+
+// =====================================================================
+// --- 10. OGLASI: banner (vedno viden) + oglas na cel zaslon vsak N-ti sken ---
+// =====================================================================
+const AdService = {
+  idx: 0, timer: null,
+  on() { return CONFIG.ADS.enabled && !(CONFIG.ADS.hideForPremium && AuthService.isPremium()); },
+  list() { const p = AuthService.isPremium(); return AD_ITEMS.filter(i => !(i.hideWhenPremium && p)); },
+  run(it) {
+    if (it.action === 'login') openLogin();
+    else if (it.action === 'toast') toast('Oglasni prostor bo kmalu na voljo.');
+    else if (it.href) { if (/^https?:/.test(it.href)) window.open(it.href, '_blank', 'noopener'); else location.href = it.href; }
+  },
+  mountBanner() {
+    const box = $('adBanner'); clearInterval(this.timer);
+    if (!this.on()) { box.innerHTML = ''; return; }
+    const draw = () => {
+      const l = this.list(); if (!l.length) { box.innerHTML = ''; return; }
+      const it = l[this.idx % l.length]; this.idx++;
+      box.innerHTML = '<button class="adb" id="adb" style="--from:' + it.from + ';--to:' + it.to + '"><span class="tg">OGLAS</span><span class="em">' + it.emoji + '</span><span class="t"><b>' + esc(it.title) + '</b><span>' + esc(it.text) + '</span></span><span class="cta">' + esc(it.cta) + '</span></button>';
+      $('adb').onclick = () => this.run(it);
+    };
+    draw(); this.timer = setInterval(draw, CONFIG.ADS.bannerRotateMs);
+  },
+  afterScan(cb) { // vsak N-ti sken: oglas, nato rezultat
+    if (this.on() && state.meta.scans > 0 && state.meta.scans % CONFIG.ADS.interstitialEvery === 0) this.interstitial(cb); else cb();
+  },
+  interstitial(cb) {
+    const l = this.list(); if (!l.length) return cb();
+    const it = l[Math.floor(state.meta.scans / CONFIG.ADS.interstitialEvery) % l.length]; let left = CONFIG.ADS.interstitialSeconds;
+    $('adlayer').innerHTML = '<div class="adfull" style="--from:' + it.from + ';--to:' + it.to + '"><span class="tg">OGLAS</span><button class="cl" id="adCl" disabled>' + left + '</button><div class="em">' + it.emoji + '</div><h2>' + esc(it.title) + '</h2><p>' + esc(it.text) + '</p><button class="go" id="adGo">' + esc(it.cta) + '</button></div>';
+    const done = () => { clearInterval(t); $('adlayer').innerHTML = ''; cb(); };
+    const t = setInterval(() => { left--; if (left <= 0) { $('adCl').disabled = false; $('adCl').textContent = '✕'; clearInterval(t); } else $('adCl').textContent = left; }, 1000);
+    $('adCl').onclick = () => { if (!$('adCl').disabled) done(); };
+    $('adGo').onclick = () => { this.run(it); };
+  }
+};
+
+// =====================================================================
+// --- 11. PRIJAVA IN PREMIUM (demo; pripravljeno za Supabase) ---
+// =====================================================================
+function openLogin() {
+  openSheet('<h2 class="sht">Prijava</h2><p class="mu">Prijava z Google računom odklene <b>premium</b>: več filtrov hkrati in lastne besede. Kasneje tudi shranjevanje nastavitev in statistike v oblaku (RAXDEV račun).</p>' +
+    '<input type="email" id="lgMail" inputmode="email" autocomplete="email" placeholder="tvoj@gmail.com"><button class="btn pri wide" id="lgGo" style="margin-top:12px">Nadaljuj z Google</button>' +
+    '<p class="mu sm" style="margin-top:12px">Demo način: prava Google prijava prek Supabase bo vklopljena kasneje. Zaenkrat ostanejo podatki samo na tej napravi.</p>', () => {
+    const go = async () => {
+      const v = $('lgMail').value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { toast('Vpiši veljaven e-naslov'); return; }
+      await AuthService.signIn(v); closeSheet(); toast('Prijavljen · Premium odklenjen ⭐'); AdService.mountBanner(); setTab(state.tab);
+    };
+    $('lgGo').onclick = go; $('lgMail').onkeydown = e => { if (e.key === 'Enter') go(); };
+  });
+}
+function openUpsell(why) {
+  openSheet('<h2 class="sht">⭐ Premium</h2><p class="mu">' + esc(why) + '</p><ul class="ben"><li>več filtrov hkrati (npr. gluten + alkohol + E-aditivi)</li><li>lastne ključne besede</li><li>kmalu: shranjevanje v oblaku in statistika</li></ul><button class="btn pri wide" id="upGo" style="margin-top:16px">Prijavi se (brezplačno)</button>', () => { $('upGo').onclick = () => { closeSheet(); openLogin(); }; });
+}
+function openManual() {
+  openSheet('<h2 class="sht">Vpiši besedilo</h2><textarea id="mTxt" placeholder="Prilepi seznam sestavin …"></textarea><div class="row" style="margin:10px 0"><button class="btn sm" data-s="safe">Varen primer</button><button class="btn sm" data-s="match">Primer z zadetki</button><button class="btn sm" data-s="trace">Primer s sledmi</button></div><button class="btn pri wide" id="mGo">Preveri</button>', () => {
+    document.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => { $('mTxt').value = SAMPLES[b.dataset.s]; }; });
+    $('mGo').onclick = () => { const t = $('mTxt').value.trim(); if (!t) return; closeSheet(); const S = newSession(); S.text = t; S.cfg = effective(); finishScan(S, 'ročni vnos'); };
+  });
+}
+
+// =====================================================================
+// --- 12. KONEC SKENA IN PRIKAZ REZULTATA ---
+// finishScan(S, source): analiza, zapis v zgodovino, oglas vsak 5. sken, nato rezultat
+// =====================================================================
+function finishScan(S, source) {
+  const cfg = S.cfg || effective(), text = S.text.trim(), a = analyzeIngredients(text, cfg.active, cfg.custom), st = textStats(text);
+  let status = a.status;
+  if (status === 'ok' && source !== 'ročni vnos' && st.words < CONFIG.MIN_WORDS) status = 'none';
+  const entry = { id: Date.now(), ts: Date.now(), status, hits: a.hits, text, source, words: st.words, cue: st.cue };
+  state.meta.scans++; state.meta[status] = (state.meta[status] || 0) + 1; saveM();
+  state.history.unshift(entry); state.history = state.history.slice(0, CONFIG.HISTORY_MAX); saveH();
+  closeLayer();
+  if (state.tab === 'scan') ScanTab.render();
+  AdService.afterScan(() => showResult(entry));
+}
+function showResult(entry, opts) {
+  opts = opts || {};
+  const V = VERDICT[entry.status], u = uniqueHits(entry.hits);
+  const sub = V.sub + (u.length && entry.status !== 'none' ? ' · ' + u.length : '');
+  const chips = u.map((h, i) => '<div class="fch" style="animation-delay:' + (0.15 + i * 0.07) + 's"><span class="i">' + h.icon + '</span><span>' + esc(h.word) + '<small>' + esc(h.label.toUpperCase()) + (h.level === 'trace' ? ' · SLED' : '') + '</small></span></div>').join('');
+  const meta = entry.words + ' besed prebranih · seznam sestavin: ' + (entry.cue ? 'najden' : 'ni jasno viden') + ' · ' + esc(entry.source) + (opts.fromHistory ? ' · ' + new Date(entry.ts).toLocaleString('sl-SI') : '');
+  $('layer').innerHTML = '<div class="res ' + entry.status + '" id="res"><div class="in"><div class="vb"><svg viewBox="0 0 100 100">' + ICON.verdict[entry.status] + '</svg></div>' +
+    '<h2>' + V.title + '</h2><div class="sub">' + esc(sub) + '</div><div class="found">' + chips + '</div><div class="meta">' + meta + '</div>' +
+    '<div class="txtbox">' + (entry.text ? highlight(entry.text, entry.hits) : 'Besedilo ni bilo prebrano.') + '</div>' +
+    '<div class="note">Pri alergijah vedno preveri tudi sam – branje s kamero ni 100 % zanesljivo.</div></div>' +
+    '<div class="acts"><button class="btn" id="rsClose">Zapri</button><button class="btn" id="rsShare">Deli</button><button class="btn main" id="rsAgain">📷 Znova</button></div></div>';
+  $('rsClose').onclick = closeLayer;
+  $('rsAgain').onclick = () => { closeLayer(); openCamera(); };
+  $('rsShare').onclick = async () => {
+    const txt = 'CleanScan: ' + V.title + (u.length ? ' – ' + u.map(h => h.word).join(', ') : '');
+    try { if (navigator.share) await navigator.share({ title: 'CleanScan', text: txt }); else { await navigator.clipboard.writeText(txt); toast('Kopirano'); } } catch (e) { }
+  };
+  vibrate(entry.status === 'bad' ? [120, 60, 120] : 60);
+  if (entry.status === 'ok' && !opts.fromHistory) confetti();
+}
+
+// =====================================================================
+// --- 13. ZAVIHKI ---
+// =====================================================================
+function headerHtml() {
+  const u = AuthService.user;
+  return '<header class="top"><div class="logo">' + ICON.logo + '</div><div class="brand"><b>CleanScan</b><a href="' + CONFIG.APP.hubUrl + '">by ' + CONFIG.APP.hubName + ' ›</a></div><button class="avatar ' + (u ? 'in' : '') + '" id="avBtn" aria-label="Profil">' + (u ? esc(u.name.charAt(0).toUpperCase()) : '👤') + '</button></header>';
+}
+function bindHeader() { const b = $('avBtn'); if (b) b.onclick = () => setTab('profile'); }
+
+const ScanTab = {
+  render() {
+    const e = effective(), m = state.meta, act = PRESET_FILTERS.filter(p => e.active[p.id]);
+    const chips = act.map(p => '<span class="chip">' + p.icon + ' ' + esc(p.name) + '</span>').join('') + (e.custom.length ? '<span class="chip">✏️ ' + e.custom.length + '</span>' : '');
+    $('app').innerHTML = headerHtml() +
+      '<section class="hero"><button class="scanbtn" id="scanBtn" aria-label="Skeniraj"><span class="r"></span><span class="r r2"></span>' + ICON.scan + '<b>SKENIRAJ</b></button><p class="tag">Usmeri kamero na seznam sestavin in jo počasi premikaj.<br>Najdeno se obarva v živo.</p></section>' +
+      '<section class="card"><div class="spread"><b>Aktivni filtri</b><span class="badge ' + (e.prem ? '' : 'free') + '">' + (e.prem ? 'PREMIUM' : 'BREZPLAČNO') + '</span></div><div class="row" style="margin-top:12px">' + (chips || '<span class="mu">Ni izbranega filtra</span>') + '<button class="btn sm" id="editF">Uredi</button></div></section>' +
+      '<section class="pair"><button class="btn" id="pick">🖼️ Iz galerije</button><button class="btn" id="manual">⌨️ Vpiši besedilo</button></section>' +
+      '<section class="stats"><div class="stat"><b>' + m.scans + '</b><span>skenov</span></div><div class="stat"><b>' + (m.ok || 0) + '</b><span>čistih</span></div><div class="stat"><b>' + (m.bad || 0) + '</b><span>najdenih</span></div></section>';
+    bindHeader();
+    $('scanBtn').onclick = openCamera; $('editF').onclick = () => setTab('filters');
+    $('pick').onclick = () => { if (!effective().any) { toast('Najprej izberi filter'); setTab('filters'); return; } $('fileGal').click(); };
+    $('manual').onclick = openManual;
+  }
+};
+
+function toggleFilter(id) {
   const s = state.settings;
-  $('app').innerHTML = `<h1>Videz</h1><div class="card"><b>Barvna tema</b><div class="sws" style="margin-top:12px">${THEMES.map(t => `<button class="swt ${s.theme === t[0] ? 'on' : ''}" data-th="${t[0]}" style="background:linear-gradient(135deg,${t[2]},${t[3]})">${t[1]}</button>`).join('')}</div></div>
-  <div class="card"><b>Način</b><div class="seg" style="margin-top:12px">${[['auto','Samodejno'],['light','Svetlo'],['dark','Temno']].map(m => `<button class="${s.mode === m[0] ? 'on' : ''}" data-m="${m[0]}">${m[1]}</button>`).join('')}</div></div>`;
-  document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { s.theme = b.dataset.th; saveS(); applyTheme(); this.render(); });
-  document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { s.mode = b.dataset.m; saveS(); applyTheme(); this.render(); });
-} };
-const TABS = [['scan', '📷 Sken', ScanTab], ['filters', '⚙ Filtri', FiltersTab], ['history', '🕘 Zgodovina', HistoryTab], ['look', '🎨 Videz', LookTab]];
+  if (AuthService.isPremium()) s.active[id] = !s.active[id];
+  else { const was = !!effective().active[id], other = effective().ids.length > 0 && !was; PRESET_FILTERS.forEach(p => { s.active[p.id] = false; }); s.active[id] = !was; if (other) toast('Brezplačno: 1 filter naenkrat'); }
+  saveS();
+}
+const FiltersTab = {
+  render() {
+    const e = effective(), prem = e.prem;
+    $('app').innerHTML = headerHtml() + '<h2 class="ttl">Filtri</h2>' +
+      (prem ? '' : '<div class="lockbar"><span class="em">🔒</span><div><b>Brezplačno: 1 filter naenkrat.</b><br><span class="mu">Prijavi se z Google računom za več filtrov hkrati.</span></div><button class="btn sm pri" id="unl">Odkleni</button></div>') +
+      '<div class="fgrid">' + PRESET_FILTERS.map(p => '<button class="fc ' + (e.active[p.id] ? 'on' : '') + '" data-f="' + p.id + '"><span class="ic">' + p.icon + '</span><b>' + esc(p.name) + '</b><small>' + esc(p.hint) + '</small><span class="ck">✓</span></button>').join('') + '</div>' +
+      '<div class="card ' + (prem ? '' : 'locked') + '" id="cust"><h3>✏️ Lastne besede ' + (prem ? '' : '🔒') + '</h3>' +
+      (prem ? '<div class="row"><input type="text" id="kw" placeholder="npr. gorčica" style="flex:1" aria-label="Nova beseda"><button class="btn pri" id="add">Dodaj</button></div><div class="row" style="margin-top:12px" id="cl"></div>' : '<p class="mu" style="margin:0">Dodajaj svoje besede (npr. gorčica, sezam). Na voljo s prijavo.</p>') + '</div>';
+    bindHeader();
+    document.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => { toggleFilter(b.dataset.f); this.render(); }; });
+    if ($('unl')) $('unl').onclick = openLogin;
+    if (!prem) $('cust').onclick = () => openUpsell('Lastne besede so del premium paketa.');
+    else {
+      const add = () => { const v = $('kw').value.trim(); if (v && !state.settings.custom.includes(v)) { state.settings.custom.push(v); saveS(); } $('kw').value = ''; this.list(); };
+      $('add').onclick = add; $('kw').onkeydown = ev => { if (ev.key === 'Enter') add(); }; this.list();
+    }
+  },
+  list() {
+    const c = state.settings.custom;
+    $('cl').innerHTML = c.length ? c.map((k, i) => '<span class="chip">' + esc(k) + '<button data-d="' + i + '" aria-label="Izbriši ' + esc(k) + '">✕</button></span>').join('') : '<span class="mu sm">Ni lastnih besed.</span>';
+    document.querySelectorAll('[data-d]').forEach(b => { b.onclick = () => { state.settings.custom.splice(+b.dataset.d, 1); saveS(); this.list(); }; });
+  }
+};
+
+const HistoryTab = {
+  render() {
+    const h = state.history;
+    $('app').innerHTML = headerHtml() + '<h2 class="ttl">Zgodovina</h2>' + (h.length ? h.map(e => {
+      const u = uniqueHits(e.hits || []);
+      return '<div class="card hist"><div class="spread"><span class="pill ' + e.status + '">' + VERDICT[e.status].title + '</span><span class="mu sm">' + new Date(e.ts).toLocaleString('sl-SI') + ' · ' + esc(e.source) + '</span></div>' +
+        '<div class="fd">' + (u.length ? u.map(x => '<b>' + x.icon + ' ' + esc(x.word) + '</b>').join('') : '<span class="mu">Brez zadetkov</span>') + '</div>' +
+        '<div class="row"><button class="btn sm" data-o="' + e.id + '">Odpri</button><button class="btn sm red" data-x="' + e.id + '">Izbriši</button></div></div>';
+    }).join('') + '<button class="btn red wide" id="all">Izbriši vse</button>' : '<div class="card empty"><span class="big">🕘</span>Zgodovina je prazna.<br>Vsak sken se shrani samodejno.</div>');
+    bindHeader();
+    document.querySelectorAll('[data-o]').forEach(b => { b.onclick = () => { const e = state.history.find(x => x.id == b.dataset.o); if (e) showResult(e, { fromHistory: true }); }; });
+    document.querySelectorAll('[data-x]').forEach(b => { b.onclick = () => { state.history = state.history.filter(x => x.id != b.dataset.x); saveH(); this.render(); }; });
+    if ($('all')) $('all').onclick = () => { state.history = []; saveH(); this.render(); };
+  }
+};
+
+const ProfileTab = {
+  render() {
+    const u = AuthService.user, s = state.settings;
+    $('app').innerHTML = headerHtml() + '<h2 class="ttl">Profil</h2>' +
+      '<div class="card">' + (u ? '<div class="who"><div class="av">' + esc(u.name.charAt(0).toUpperCase()) + '</div><div><b>' + esc(u.name) + '</b><span class="mu sm">' + esc(u.email) + '</span><br><span class="badge">PREMIUM</span></div></div><button class="btn wide red" id="out" style="margin-top:14px">Odjava</button>' :
+        '<h3>Nisi prijavljen</h3><p class="mu" style="margin:0">Prijava z Google računom odklene premium.</p><ul class="ben"><li>več filtrov hkrati</li><li>lastne besede</li><li>kmalu: shranjevanje v oblaku in statistika</li></ul><button class="btn pri wide" id="inn" style="margin-top:14px">Prijava z Google</button>') + '</div>' +
+      '<div class="card"><h3>🎨 Videz</h3><div class="themes">' + THEMES.map(t => '<button class="thm ' + (s.theme === t[0] ? 'on' : '') + '" data-th="' + t[0] + '" style="background:linear-gradient(135deg,' + t[2] + ',' + t[3] + ')">' + t[1] + '</button>').join('') + '</div>' +
+      '<div class="seg">' + [['auto', 'Samodejno'], ['light', 'Svetlo'], ['dark', 'Temno']].map(m => '<button class="' + (s.mode === m[0] ? 'on' : '') + '" data-m="' + m[0] + '">' + m[1] + '</button>').join('') + '</div></div>' +
+      '<div class="card"><h3>⚙️ Skeniranje</h3><label class="sw"><span><b>Vibracija</b><br><span class="mu sm">ob najdenem zadetku</span></span><input type="checkbox" id="tVib" ' + (s.vibrate ? 'checked' : '') + '></label>' +
+      '<label class="sw"><span><b>Samodejni konec, ko je prebrano</b><br><span class="mu sm">ko je seznam prebran in se nič novega ne pojavi</span></span><input type="checkbox" id="tDone" ' + (s.autoDone ? 'checked' : '') + '></label>' +
+      '<label class="sw"><span><b>Samodejni konec ob zadetku</b><br><span class="mu sm">ko najde nezaželeno, takoj pokaže rezultat</span></span><input type="checkbox" id="tAuto" ' + (s.autoStop ? 'checked' : '') + '></label></div>' +
+      '<div class="card"><h3>📦 Podatki</h3><div class="row"><button class="btn sm" id="exp">Izvozi zgodovino</button><button class="btn sm red" id="wipe">Izbriši vse</button></div><p class="mu sm" style="margin-bottom:0">CleanScan ' + CONFIG.APP.version + ' · ' + CONFIG.APP.hubName + ' · vse se shranjuje samo na tej napravi.</p></div>';
+    bindHeader();
+    if ($('out')) $('out').onclick = async () => { await AuthService.signOut(); normalizePlan(); AdService.mountBanner(); toast('Odjavljen'); this.render(); };
+    if ($('inn')) $('inn').onclick = openLogin;
+    document.querySelectorAll('[data-th]').forEach(b => { b.onclick = () => { s.theme = b.dataset.th; saveS(); applyTheme(); this.render(); }; });
+    document.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => { s.mode = b.dataset.m; saveS(); applyTheme(); this.render(); }; });
+    $('tVib').onchange = ev => { s.vibrate = ev.target.checked; saveS(); };
+    $('tAuto').onchange = ev => { s.autoStop = ev.target.checked; saveS(); };
+    $('tDone').onchange = ev => { s.autoDone = ev.target.checked; saveS(); };
+    $('exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state.history, null, 1)], { type: 'application/json' })); a.download = 'cleanscan-zgodovina.json'; a.click(); };
+    $('wipe').onclick = () => { if (confirm('Izbrišem nastavitve, zgodovino in prijavo?')) { [CONFIG.KEYS.settings, CONFIG.KEYS.history, CONFIG.KEYS.meta, CONFIG.KEYS.auth].forEach(k => StorageManager.remove(k)); location.reload(); } };
+  }
+};
+
+const TABS = [['scan', 'Sken', 'scan', ScanTab], ['filters', 'Filtri', 'filters', FiltersTab], ['history', 'Zgodovina', 'history', HistoryTab], ['profile', 'Profil', 'user', ProfileTab]];
 function setTab(id) {
   state.tab = id;
-  $('nav').innerHTML = TABS.map(t => `<button class="${t[0] === id ? 'on' : ''}" data-t="${t[0]}">${t[1]}</button>`).join('');
-  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => setTab(b.dataset.t));
-  TABS.find(t => t[0] === id)[2].render();
+  $('nav').innerHTML = TABS.map(t => '<button class="' + (t[0] === id ? 'on' : '') + '" data-t="' + t[0] + '" aria-label="' + t[1] + '">' + ICON[t[2]] + '<span>' + t[1] + '</span></button>').join('');
+  document.querySelectorAll('[data-t]').forEach(b => { b.onclick = () => { if (b.dataset.t !== state.tab) setTab(b.dataset.t); }; });
+  const app = $('app'); app.style.animation = 'none'; void app.offsetWidth; app.style.animation = '';
+  TABS.find(t => t[0] === id)[3].render(); window.scrollTo(0, 0);
 }
-applyTheme(); setTab('scan');
+
+// =====================================================================
+// --- 14. ZAGON ---
+// =====================================================================
+function init() {
+  normalizePlan(); applyTheme(); AdService.mountBanner();
+  $('fileGal').onchange = e => { const f = e.target.files[0]; e.target.value = ''; analyzeFile(f); };
+  $('fileCam').onchange = e => { const f = e.target.files[0]; e.target.value = ''; analyzeFile(f); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !$('cam')) OcrEngine.stop(); });
+  setTab('scan');
+  if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { });
+}
+init();
 </script>
 </body>
 </html>
