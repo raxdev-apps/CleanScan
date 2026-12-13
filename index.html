@@ -293,6 +293,9 @@ mark.t{background:var(--warn);color:#fff;font-weight:800;padding:1px 6px;border-
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 
 </style>
+<!-- RAXDEV Cloud: ena Google prijava, meni aplikacij in shranjevanje v oblak (mora biti pred kodo aplikacije) -->
+<script src="/assets/rx-cloud/rx-cloud.js"></script>
+<script>if (window.RXCloud) RXCloud.init({ app: 'cleanscan-studio', compact: true, size: 38, slot: '[data-rx-slot]', theme: 'bg', hubOnly: true });</script>
 </head>
 <body>
 <main id="app"></main>
@@ -1561,7 +1564,7 @@ function openManual() {
 // =====================================================================
 function headerHtml() {
   return '<header class="top"><button class="home" id="hHome" aria-label="' + esc(t('nav.scan')) + '"><span class="logo">' + ic('scan') + '</span><span class="brand"><b>CleanScan</b><small>by RAXDEV</small></span></button>' +
-    '<button class="tbtn" id="hMode" aria-label="' + esc(t('prof.look')) + '">' + ic(isDark() ? 'sun' : 'moon') + '</button><button class="tbtn" id="hLang" aria-label="' + esc(t('a.lang')) + '">' + LANG.toUpperCase() + '</button><button class="tbtn" id="hProf" aria-label="' + esc(t('a.profile')) + '">' + ic('user') + '</button></header>';
+    '<button class="tbtn" id="hMode" aria-label="' + esc(t('prof.look')) + '">' + ic(isDark() ? 'sun' : 'moon') + '</button><button class="tbtn" id="hLang" aria-label="' + esc(t('a.lang')) + '">' + LANG.toUpperCase() + '</button><button class="tbtn" id="hProf" aria-label="' + esc(t('a.profile')) + '">' + ic('user') + '</button><span data-rx-slot></span></header>';
 }
 function bindHeader() { $('hMode').onclick = toggleMode; $('hLang').onclick = openLangSheet; $('hProf').onclick = () => setTab('profile'); $('hHome').onclick = () => { closeLayer(); closeSheet(); if (state.tab !== 'scan') setTab('scan'); else window.scrollTo({ top: 0, behavior: 'smooth' }); }; }
 function langButtons(cur) { return '<div class="langs">' + CONFIG.LANGS.map(l => '<button data-lang="' + l.id + '" class="' + (l.id === cur ? 'on' : '') + '"><span class="cd">' + l.id.toUpperCase() + '</span>' + esc(l.name) + '</button>').join('') + '</div>'; }

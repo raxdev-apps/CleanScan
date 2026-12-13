@@ -1,7 +1,7 @@
 // CleanScan service worker: namestitev (PWA) in delovanje brez povezave.
 // VERSION spremeni ob vsaki objavi (osveži lastne datoteke).
 // OCR knjižnica, modeli in pisave so v LOČENEM predpomnilniku (OCR_CACHE), ki ga posodobitev ne briše.
-const VERSION = 'cleanscan-v4.0.0';
+const VERSION = 'cleanscan-v4.0.1';
 const OCR_CACHE = 'cleanscan-ocr-v1';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 const HEAVY = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
